@@ -1,0 +1,53 @@
+@base = http://localhost:8080
+
+### 0. Приложение и PostgreSQL доступны
+GET {{base}}/actuator/health
+
+### 1. Каталог
+GET {{base}}/api/books
+
+### 2. Положить на полку один экземпляр
+POST {{base}}/api/books
+Content-Type: application/json
+
+{"title":"Хоббит","copies":1}
+
+> {% client.global.set("bookId", response.body.id); %}
+
+### 2. Прочитать созданную книгу
+GET {{base}}/api/books/{{bookId}}
+
+### 3. Проверить ошибку 400
+POST {{base}}/api/books
+Content-Type: application/json
+
+{"title":" ","copies":0}
+
+### 4. Выдать экземпляр Ане
+POST {{base}}/api/books/{{bookId}}/loans
+Content-Type: application/json
+
+{"borrower":"Аня"}
+
+> {% client.global.set("loanId", response.body.id); %}
+
+### 4. Увидеть срок возврата
+GET {{base}}/api/loans/open
+
+### 4. Ещё одна выдача того же экземпляра вернёт 409
+POST {{base}}/api/books/{{bookId}}/loans
+Content-Type: application/json
+
+{"borrower":"Олег"}
+
+### 5. Принять книгу обратно
+POST {{base}}/api/loans/{{loanId}}/return
+
+### 5. Повторный возврат вернёт 409
+POST {{base}}/api/loans/{{loanId}}/return
+
+### 5. Проверить, что на полке снова один экземпляр
+GET {{base}}/api/books/{{bookId}}
+
+### 5. Выдача исчезла из списка открытых
+GET {{base}}/api/loans/open

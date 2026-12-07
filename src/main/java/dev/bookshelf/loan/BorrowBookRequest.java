@@ -1,5 +1,7 @@
 package dev.bookshelf.loan;
 
-// TODO 4. Для выдачи нужно имя читателя длиной от 1 до 80 символов.
-public record BorrowBookRequest(String borrower) {
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record BorrowBookRequest(@NotBlank @Size(max = 80) String borrower) {
 }

@@ -1,8 +1,11 @@
 package dev.bookshelf.loan;
 
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
+
 import java.time.LocalDate;
 
-// TODO 4. Свяжи запись с таблицей loans.
-public record Loan(Long id, long bookId, String borrower, LocalDate borrowedOn,
+@Table("loans")
+public record Loan(@Id Long id, long bookId, String borrower, LocalDate borrowedOn,
                    LocalDate dueOn, LocalDate returnedOn) {
 }

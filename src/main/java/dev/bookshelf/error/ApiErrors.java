@@ -12,4 +12,9 @@ public class ApiErrors {
     public ProblemDetail notFound(NotFoundException error) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, error.getMessage());
     }
+
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail conflict(ConflictException error) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, error.getMessage());
+    }
 }

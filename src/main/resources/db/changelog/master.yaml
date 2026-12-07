@@ -2,3 +2,6 @@ databaseChangeLog:
   - include:
       file: 001-books.sql
       relativeToChangelogFile: true
+  - include:
+      file: 002-loans.sql
+      relativeToChangelogFile: true

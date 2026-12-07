@@ -1,18 +1,27 @@
 package dev.bookshelf.book;
 
+import org.springframework.stereotype.Service;
+
 import java.util.List;
 
+@Service
 public class BookService {
 
+    private final BookRepository books;
+
+    public BookService(BookRepository books) {
+        this.books = books;
+    }
+
     public List<Book> list() {
-        throw new UnsupportedOperationException("TODO 2");
+        return books.findAllByOrderByIdAsc();
     }
 
     public Book add(String title, int copies) {
-        throw new UnsupportedOperationException("TODO 2");
+        return books.save(new Book(null, title.strip(), copies));
     }
 
     public Book get(long id) {
-        throw new UnsupportedOperationException("TODO 2 и 3");
+        return books.findById(id).orElseThrow();
     }
 }

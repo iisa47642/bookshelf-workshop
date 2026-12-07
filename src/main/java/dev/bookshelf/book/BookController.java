@@ -1,7 +1,12 @@
 package dev.bookshelf.book;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -10,16 +15,25 @@ import java.util.List;
 @RequestMapping("/api/books")
 public class BookController {
 
+    private final BookService service;
+
+    public BookController(BookService service) {
+        this.service = service;
+    }
+
     @GetMapping
     public List<Book> list() {
-        return List.of();
+        return service.list();
     }
 
-    public Book add(AddBookRequest request) {
-        throw new UnsupportedOperationException("TODO 2");
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Book add(@RequestBody AddBookRequest request) {
+        return service.add(request.title(), request.copies());
     }
 
-    public Book get(long id) {
-        throw new UnsupportedOperationException("TODO 2");
+    @GetMapping("/{id}")
+    public Book get(@PathVariable long id) {
+        return service.get(id);
     }
 }

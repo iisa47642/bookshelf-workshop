@@ -1,2 +1,4 @@
-# Задания 2 и 4. Подключи здесь SQL-файлы в порядке выполнения.
-databaseChangeLog: []
+databaseChangeLog:
+  - include:
+      file: 001-books.sql
+      relativeToChangelogFile: true

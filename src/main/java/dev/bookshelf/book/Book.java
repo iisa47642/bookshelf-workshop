@@ -1,5 +1,8 @@
 package dev.bookshelf.book;
 
-// TODO 2. Свяжи запись с таблицей books и укажи первичный ключ.
-public record Book(Long id, String title, int availableCopies) {
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
+
+@Table("books")
+public record Book(@Id Long id, String title, int availableCopies) {
 }

@@ -17,4 +17,8 @@ public interface BookRepository extends CrudRepository<Book, Long> {
              WHERE id = :bookId AND available_copies > 0
             """)
     int takeOneIfAvailable(long bookId);
+
+    @Modifying
+    @Query("UPDATE books SET available_copies = available_copies + 1 WHERE id = :bookId")
+    void putOneBack(long bookId);
 }

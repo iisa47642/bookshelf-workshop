@@ -33,7 +33,9 @@ public class LoanController {
         return service.openLoans();
     }
 
-    public void giveBack(long loanId) {
-        throw new UnsupportedOperationException("TODO 5");
+    @PostMapping("/loans/{loanId}/return")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void giveBack(@PathVariable long loanId) {
+        service.giveBack(loanId);
     }
 }

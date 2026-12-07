@@ -42,7 +42,14 @@ public class LoanService {
         return loans.findByReturnedOnIsNullOrderByDueOnAscIdAsc();
     }
 
+    @Transactional
     public void giveBack(long loanId) {
-        throw new UnsupportedOperationException("TODO 5");
+        Loan loan = loans.findById(loanId)
+                .orElseThrow(() -> new NotFoundException("Выдача " + loanId + " не найдена"));
+
+        if (loans.closeIfOpen(loanId, LocalDate.now(clock)) == 0) {
+            throw new ConflictException("Эта книга уже возвращена");
+        }
+        books.putOneBack(loan.bookId());
     }
 }

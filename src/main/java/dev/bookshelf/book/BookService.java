@@ -1,5 +1,6 @@
 package dev.bookshelf.book;
 
+import dev.bookshelf.error.NotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,6 +23,7 @@ public class BookService {
     }
 
     public Book get(long id) {
-        return books.findById(id).orElseThrow();
+        return books.findById(id)
+                .orElseThrow(() -> new NotFoundException("Книга " + id + " не найдена"));
     }
 }

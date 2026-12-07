@@ -1,5 +1,6 @@
 package dev.bookshelf.book;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,7 +29,7 @@ public class BookController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Book add(@RequestBody AddBookRequest request) {
+    public Book add(@Valid @RequestBody AddBookRequest request) {
         return service.add(request.title(), request.copies());
     }
 

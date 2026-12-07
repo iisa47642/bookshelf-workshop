@@ -1,11 +1,18 @@
 package dev.bookshelf.book;
 
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import java.util.List;
 
+@RestController
+@RequestMapping("/api/books")
 public class BookController {
 
+    @GetMapping
     public List<Book> list() {
-        throw new UnsupportedOperationException("TODO 1");
+        return List.of();
     }
 
     public Book add(AddBookRequest request) {

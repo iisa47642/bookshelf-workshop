@@ -1,2 +1,8 @@
 # Задания 2 и 4. Подключи здесь SQL-файлы в порядке выполнения.
-databaseChangeLog: []
+databaseChangeLog:
+  - include:
+      file: scripts/001-books.sql
+      relativeToChangelogFile: true
+  - include:
+      file: scripts/002-loans.sql
+      relativeToChangelogFile: true

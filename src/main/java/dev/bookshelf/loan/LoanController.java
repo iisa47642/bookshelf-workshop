@@ -1,18 +1,32 @@
 package dev.bookshelf.loan;
 
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
+@RestController
+@RequestMapping("/api/loans")
 public class LoanController {
 
-    public Loan borrow(long bookId, BorrowBookRequest request) {
-        throw new UnsupportedOperationException("TODO 4");
+    private final LoanService loanService;
+
+    public LoanController(LoanService loanService){
+        this.loanService = loanService;
     }
 
+    @PostMapping()
+    public Loan borrow(@RequestBody BorrowBookRequest request) {
+        return loanService.borrow(request.bookId(), request.borrower());
+    }
+
+    @GetMapping("/open")
     public List<Loan> openLoans() {
-        throw new UnsupportedOperationException("TODO 4");
+        return loanService.openLoans();
     }
 
-    public void giveBack(long loanId) {
-        throw new UnsupportedOperationException("TODO 5");
+    @PostMapping("/{loanId}/return")
+    public void giveBack(@PathVariable Long loanId) {
+        loanService.giveBack(loanId);
     }
 }

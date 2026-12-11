@@ -1,6 +1,22 @@
 package dev.bookshelf.loan;
 
-public interface LoanRepository {
-    // TODO 4. Добавь сохранение выдачи и выборку открытых выдач.
+import org.springframework.data.jdbc.repository.query.Modifying;
+import org.springframework.data.jdbc.repository.query.Query;
+import org.springframework.data.repository.CrudRepository;
+
+import java.time.LocalDate;
+import java.util.List;
+
+public interface LoanRepository extends CrudRepository<Loan, Long> {
+    @Query("SELECT * FROM loans WHERE returned_on IS NULL ORDER BY due_on, book_id ")
+    List<Loan> findOpen();
+
+    @Query("SELECT book_id FROM loans WHERE id = :loanId")
+    Long getBookId(Long loanId);
+
+    @Modifying
+    @Query("UPDATE loans SET returned_on = :currentTime WHERE id = :loanId")
+    void giveBack(Long loanId, LocalDate currentTime);
+
     // TODO 5. Закрой выдачу только при пустой дате возврата.
 }

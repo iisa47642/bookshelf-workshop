@@ -8,11 +8,18 @@
 
 Основа — ваша реализация пяти заданий в `main` на коммите `5eb5e49`. Выдача идёт через `POST /api/loans` с телом `{"bookId":7,"borrower":"Аня"}`, возврат через `POST /api/loans/{loanId}/return`. Имя читателя хранится в `loans.borrower_name`. Эти соглашения используются во всех примерах. В прежнем `requests.http` и части старых тестов остался другой маршрут выдачи. Для этой недели используй [новый набор запросов](scenario.http).
 
-Если проекта ещё нет на ноутбуке, сначала выполни `git clone https://github.com/iisa47642/bookshelf-workshop.git` и `cd bookshelf-workshop`. Для существующей копии достаточно получить ветку и создать свою.
+Практикум находится в основной ветке `main`. На новом ноутбуке склонируй проект и открой его папку.
 
 ```sh
-git fetch origin
-git switch -c practice-kafka origin/course/kafka-jobrunr
+git clone https://github.com/iisa47642/bookshelf-workshop.git
+cd bookshelf-workshop
+```
+
+Если проект уже есть на ноутбуке, обнови основную ветку из папки проекта.
+
+```sh
+git switch main
+git pull --ff-only origin main
 ```
 
 Открой корневой `pom.xml` в IDEA. В окне Maven нажми **+** и добавь `shelf-notify/pom.xml`. Написанные раньше классы остаются в корневом проекте. Для второго приложения подготовлены зависимости, точка входа, конфигурация **Shelf Notify** и пустой список миграций. Свой код пиши по шагам ниже. Команды выполняй из корня репозитория. В PowerShell вместо `./mvnw` используй `.\mvnw.cmd`.

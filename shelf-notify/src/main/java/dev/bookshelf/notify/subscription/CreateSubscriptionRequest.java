@@ -1,12 +1,5 @@
 package dev.bookshelf.notify.subscription;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
-
-public record CreateSubscriptionRequest(
-        @NotBlank @Size(max = 64) String readerCode,
-        @NotNull @Positive Long bookId
-) {
+// TODO 2.4. Опиши ограничения на код читателя и номер книги.
+public record CreateSubscriptionRequest(String readerCode, Long bookId) {
 }

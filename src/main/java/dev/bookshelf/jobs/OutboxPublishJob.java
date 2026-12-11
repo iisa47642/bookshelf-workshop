@@ -1,22 +1,9 @@
 package dev.bookshelf.jobs;
 
-import dev.bookshelf.outbox.OutboxPublisher;
-import org.jobrunr.jobs.annotations.Recurring;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
-
-@Component
-@Profile("publisher")
 public class OutboxPublishJob {
 
-    private final OutboxPublisher publisher;
-
-    public OutboxPublishJob(OutboxPublisher publisher) {
-        this.publisher = publisher;
-    }
-
-    @Recurring(id = "publish-loan-events", interval = "PT1M")
+    // TODO 5.3. Зарегистрируй выполнение в профиле publisher и вызови издателя.
     public void publishPending() {
-        publisher.publishBatch();
+        throw new UnsupportedOperationException("TODO 5.3 · publishPending");
     }
 }

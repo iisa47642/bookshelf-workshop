@@ -1,126 +1,174 @@
-# 3. Прочитать первое сообщение из Kafka в Java
+# 3. Получить возврат из Kafka и показать его Ире
 
-**Что должно получиться.** Ира подписалась на книгу 7. Ты вручную отправишь возврат, увидишь вызов Java-метода и одну запись в ленте. Затем отправишь ровно тот же JSON ещё раз. В Kafka будут две записи на разных смещениях, в ленте Иры — одна.
+Аня вернула книгу 7. Ира ждёт эту книгу, Олег успел отменить подписку. Сегодня ты сам отправишь в Kafka сообщение о возврате. Сервис должен показать уведомление Ире один раз, даже если получит одну и ту же запись повторно.
 
-## Где работать
+## Что реализовать
 
-| Метка | Файл и метод | Что дописать |
-| --- | --- | --- |
-| `3.1` | [002-notifications.sql](../../shelf-notify/src/main/resources/db/changelog/002-notifications.sql) и [master.yaml](../../shelf-notify/src/main/resources/db/changelog/master.yaml) | Таблица входящих UUID и таблица ленты. |
-| `3.2` | [LoanEventListener.dispatch](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventListener.java) | Две ветви поведения для выдачи и возврата. |
-| `3.3` | [ProcessedEventRepository.registerIfNew](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/ProcessedEventRepository.java) | Запомнить входящий UUID, определить повтор. |
-| `3.4` | [NotificationRepository.notifyWaiting](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/NotificationRepository.java) | Закрыть подходящие подписки и записать уведомления. |
-| `3.5` | [ReturnNotificationService.apply](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/ReturnNotificationService.java) | Вызвать два предыдущих метода в одной транзакции. |
-| `3.6` | [NotificationFeed.forReader](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/NotificationFeed.java) | Прочитать ленту выбранного читателя. |
-| `3.7` | [application.properties второго сервиса](../../shelf-notify/src/main/resources/application.properties) | Включить готовый listener и проследить живой вызов. |
+- Получить из Kafka ключ и текст сообщения. Разобрать JSON, проверить поля и направить возврат в сервис.
+- Запомнить UUID события, найти ожидающих читателей и сохранить их уведомления одной транзакцией.
+- Собрать путь `GET /api/notifications?readerCode=ira` через контроллер, сервис и Spring Data JDBC. Ответ — `200` и массив по возрастанию номера уведомления. Когда показывать нечего, верни `[]`.
 
-## Кто вызывает listener
+## Пример с книгами
 
-В контроллер Spring приводит HTTP-запрос. В listener Spring приводит одну запись Kafka. Тебе не нужно писать собственный цикл опроса брокера. Открой реальный метод `onMessage` в файле из таблицы. Аннотация над ним берёт два значения из настроек приложения.
+Пусть Ира подписалась в 10:00, а Аня вернула книгу в 12:00. В 12:02 сервис прочитал событие. В этот момент важны **время самого возврата** и состояние подписки. Читатель, который подписался в 12:01, будет ждать следующего возврата.
 
-```java
-@KafkaListener(topics = "${shelf.kafka.loan-topic}", groupId = "${spring.kafka.consumer.group-id}")
+```json
+{"eventId":"00000000-0000-4000-8000-000000000041","type":"LoanReturned","loanId":41,"bookId":7,"occurredAt":"2026-03-01T12:00:00Z"}
 ```
 
-`topics` задаёт журнал. Для обычной конфигурации это `bookshelf.loans.v1`. Имя `groupId` равно `shelf-notify-v1` и позволяет сервису после перезапуска продолжить с сохранённой позиции группы. Аргумент `ConsumerRecord<String, String> record` уже содержит **ключ** (`record.key()`), **строку JSON** (`record.value()`) и адрес (`topic, partition, offset`). Эти значения можно раскрыть в отладчике.
+Для уведомления с номером 20 лента Иры будет выглядеть так.
+
+```json
+[{"id":20,"bookId":7,"loanId":41,"eventId":"00000000-0000-4000-8000-000000000041"}]
+```
 
 ```mermaid
 sequenceDiagram
     participant K as Kafka
     participant L as LoanEventListener
+    participant D as LoanEventDecoder
     participant S as ReturnNotificationService
-    participant P as PostgreSQL уведомлений
-    K->>L: Запись с ключом 41 и JSON
-    L->>L: Записать адрес в лог и разобрать JSON
-    L->>S: apply для LoanReturned
-    S->>P: Зарегистрировать UUID и записать ленту
-    P-->>S: COMMIT
-    S-->>L: Метод завершился
+    participant P as PostgreSQL
+    K-->>L: Запись с ключом 41 и JSON
+    L->>D: Передать ключ и строку
+    D-->>L: Вернуть DTO LoanEvent
+    L->>S: Передать возврат
+    S->>P: Зарегистрировать UUID
+    alt UUID новый
+        S->>P: Завершить подписки и создать уведомления
+    else UUID уже был
+        S-->>L: Повтор обработан
+    end
+    Note over S,P: Транзакция завершается до выхода из listener
     L-->>K: Контейнер может зафиксировать следующую позицию
 ```
 
-В [декодере](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventDecoder.java) уже реализован `json.readValue(value, LoanEvent.class)` и проверены обязательные поля, известный тип и совпадение ключа с номером выдачи. Для возврата тебе приходит готовый объект с `eventId, type, loanId, bookId, occurredAt`. Неисправимые данные направляются отдельному отправителю, который ты допишешь в задании 6.
+## Где работать
 
-## Увидь listener в отладчике ещё до первого TODO
+Все классы этого задания лежат в `shelf-notify`. Для первого опыта с Kafka можно сразу открыть шаг **3.2**. Для сквозного сценария понадобятся [подписки из задания 2](02-subscriptions.md).
 
-Этот короткий опыт работает сразу на выданном каркасе. Он использует тот же метод `onMessage`, но [демонстрационный профиль](../../shelf-notify/src/main/resources/application-listener-demo.properties) задаёт отдельный топик `workshop.listener-demo` и группу `shelf-listener-demo`. Маршрут для примера `LoanBorrowed` в `dispatch` уже выводит номер выдачи в лог.
+### 3.1. Два разных факта в PostgreSQL
 
-1. Убедись, что стенд из задания 1 показывает `healthy`. Команда из корня создаёт учебный топик.
+Создай в [002-notifications.sql](../../shelf-notify/src/main/resources/db/changelog/002-notifications.sql) changeset `workshop:002-notifications`. Подключи файл вторым `include` в [master.yaml](../../shelf-notify/src/main/resources/db/changelog/master.yaml). Все перечисленные поля обязательны.
+
+| Таблица | Поля и связи | Какой вопрос решает |
+| --- | --- | --- |
+| `processed_events` | `event_id uuid primary key`, `loan_id bigint`, `book_id bigint`, `occurred_at timestamptz` | Обрабатывали ли мы этот UUID? |
+| `notifications` | `id bigint generated by default as identity primary key`, `subscription_id bigint unique`, `event_id uuid`, `created_at timestamptz default now()` | Какой подписке и по какому событию показали сообщение? |
+
+Оба внешних ключа второй таблицы ведут в эту же БД — к `subscriptions.id` и `processed_events.event_id`. Если на возврат подписались Ира и Лена, событие общее, уведомлений два. Поэтому уникален `subscription_id`, а `event_id` в таблице ленты может повторяться.
+
+Опиши две сущности обычными классами с геттерами и конструктором. Колонки `bigint` переходят в `Long` или `long`, `uuid` в `UUID`, время в `Instant`. Сам укажи таблицы и первичные ключи. [ProcessedEvent](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/ProcessedEvent.java) · [Notification](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/Notification.java)
+
+### 3.2. Первый вызов Java-метода из Kafka
+
+Открой [LoanEventListener.onMessage](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventListener.java). На методе заранее стоит одна новая аннотация.
+
+```java
+@KafkaListener(topics = "${shelf.kafka.loan-topic}", groupId = "${spring.kafka.consumer.group-id}")
+```
+
+**Что она делает.** Когда Spring находит бин с таким методом, Spring Kafka регистрирует слушателя. Внутренний компонент, который называют контейнером listener, опрашивает брокер и вызывает метод для полученной записи. Здесь слово «контейнер» относится к механизму Spring Kafka. Docker в этом опыте запускает брокер и PostgreSQL.
+
+**Зачем нужны параметры.** `topics` задаёт имя журнала, `groupId` — имя группы, для которой Kafka хранит позицию чтения. Синтаксис `${…}` берёт строку из настроек. У двух конфигураций IDEA разные значения.
+
+| Конфигурация | Топик | Группа | Когда использовать |
+| --- | --- | --- | --- |
+| `Shelf Notify Demo`, 8082 | `workshop.listener-demo` | `shelf-listener-demo` | Чтобы увидеть первую строку после регистрации класса в Spring. |
+| `Shelf Notify`, 8081 | `bookshelf.loans.v1` | `shelf-notify-v1` | После шага 3.7 для рабочих возвратов. |
+
+1. Сам сделай `LoanEventListener` компонентом Spring. Одна аннотация на методе ещё не регистрирует сам класс как бин. Замени учебный `throw` в `onMessage` выводом в консоль пяти значений записи. Имя топика вернёт `record.topic()`, партицию — `partition()`, смещение — `offset()`, ключ — `key()`, JSON — `value()`. На этом этапе достаточно только увидеть их.
+2. Выполни из корня проекта команду создания отдельного топика для опыта.
 
 ```sh
 docker compose -f compose.yaml -f compose.kafka.yaml exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic workshop.listener-demo --partitions 1 --replication-factor 1
 ```
 
-2. На строке `log.info("Получено ...")` в `onMessage` поставь breakpoint щелчком слева от номера строки. Запусти **Shelf Notify Demo** через **Debug**. Профиль включает listener, сам сервис занимает порт 8082. Из терминала можно запустить тот же режим командой `./mvnw -f shelf-notify/pom.xml "-Dspring-boot.run.profiles=listener-demo" spring-boot:run`.
-3. Следующая команда откроет producer и оставит его ждать ввод.
+3. Поставь breakpoint на первой строке `onMessage`. Стартуй **Shelf Notify Demo** через **Debug**. Профиль `listener-demo` включает чтение на отдельном топике. В терминале запусти отправителя и дождись приглашения для ввода.
 
 ```sh
 docker compose -f compose.yaml -f compose.kafka.yaml exec kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:29092 --topic workshop.listener-demo --property parse.key=true --property "key.separator=|"
 ```
 
-4. Вставь в producer приведённую ниже строку целиком и нажми Enter.
+4. Вставь целую строку и нажми Enter.
 
 ```text
 41|{"eventId":"00000000-0000-4000-8000-000000000041","type":"LoanBorrowed","loanId":41,"bookId":7,"occurredAt":"2026-03-01T10:00:00Z"}
 ```
 
-5. IDEA остановится внутри метода, который вызвал Spring. В **Evaluate Expression** посмотри `record.key()` — строка `"41"`. В `record.value()` находится всё справа от `|`. Сделай шаг через декодер и раскрой `event`. Ты увидишь `loanId = 41` и `bookId = 7`. Нажми **Resume**. В консоли появится `Прочитана выдача loanId=41 bookId=7`. Останови **Shelf Notify Demo** и producer (`Ctrl+C`).
+5. В IDEA открой **Evaluate Expression**. Сравни `record.key()` со строкой `"41"`. В `record.value()` останется JSON справа от `|`. Продолжи выполнение через **Resume** и отправь строку ещё раз. Сравни оба смещения. Заверши **Demo** и консольный producer (`Ctrl+C`).
 
-Теперь ты видел входную запись, Java-объект и место, где принимается решение. Дальше сюда добавится действие для `LoanReturned`.
+<details>
+<summary>Если breakpoint не срабатывает</summary>
 
-## 3.1. Подготовь две таблицы
+Проверь, что класс стал бином Spring и находится в подпакете `dev.bookshelf.notify`. Посмотри активный профиль в начале лога. У `listener-demo` параметр `spring.kafka.listener.auto-startup` равен `true`. Значения профиля перекрывают одноимённые базовые параметры. Проверь в консоли имя топика. Если группа уже прочитала исходную строку, отправь новую после запуска. [Конфигурация опыта](../../shelf-notify/src/main/resources/application-listener-demo.properties) · [Основные настройки](../../shelf-notify/src/main/resources/application.properties)
 
-Оформи в подготовленном SQL-файле changeset `workshop:002-notifications`. Сначала создай `processed_events(event_id uuid primary key, loan_id bigint not null, book_id bigint not null, occurred_at timestamptz not null)`. Затем создай `notifications`. У неё `id bigint generated by default as identity primary key`, обязательные `subscription_id bigint unique references subscriptions(id)`, `event_id uuid references processed_events(event_id)` и `created_at timestamptz default now()`. Сделай последние три поля `NOT NULL`. Уникальность `subscription_id` выражает правило «одна одноразовая подписка даёт одно уведомление». Один `event_id` может встретиться в ленте разных читателей.
+</details>
 
-Когда обе таблицы описаны, в существующем `databaseChangeLog` допиши ещё один `include` по примеру задания 2 с именем `002-notifications.sql`. Перезапусти приложение, выполни `\dt` в psql базы `shelf_notify`.
+**Следующий маленький шаг — получить объект.** Открой [LoanEventDecoder.decode](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventDecoder.java). Этот класс отвечает за содержимое входного сообщения. Сделай его бином и через конструктор получи `tools.jackson.databind.ObjectMapper`. Объект уже создаёт Boot. Метод `readValue` принимает строку и тип `LoanEvent.class`. [DTO LoanEvent](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEvent.java)
 
-## 3.2. Пропусти событие через готовый вход
+Проверь, что есть UUID и время, оба номера положительные, ключ совпадает со строковой записью `loanId`, а тип равен `LoanBorrowed` или `LoanReturned`. При пустом значении, ошибке разбора или нарушении контракта выброси [InvalidLoanEventException](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/InvalidLoanEventException.java). При синтаксической ошибке сохрани исходное исключение Jackson в качестве причины. Позднее по этой ошибке мы отправим повреждённую запись в отдельный топик.
 
-Открой `dispatch`, в котором только что сработала ветка `LoanBorrowed`. Декодер пропускает два известных типа. Если ветка выдачи не сработала, здесь уже проверенный возврат. Вместо учебного `throw` у `TODO 3.2` поставь вызов сервиса уведомлений.
+Внедри декодер в listener. Повтори опыт через **Demo** и поставь breakpoint после вызова `decode`. Теперь в отладчике можно вычислить `event.bookId()` и увидеть 7. Событие `LoanBorrowed` оставь для наблюдения в логе. Уведомления нужны только при `LoanReturned`.
 
-```java
-notifications.apply(event);
-```
+### 3.3. Определи, видели ли мы UUID
 
-Ветка `LoanBorrowed` по-прежнему завершает метод до этого вызова. В `onMessage` обработка исключения ограничена разбором входа. Ошибке PostgreSQL из `apply` нужно дать выйти из listener, иначе Kafka-контейнер может посчитать сообщение обработанным.
+В [ProcessedEventRepository](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/ProcessedEventRepository.java) подключи `CrudRepository` с ключом `UUID`. Для `registerIfNew` задай собственный изменяющий запрос на вставку четырёх полей. При совпадении `event_id` PostgreSQL должен пропустить строку. Число изменённых строк 1 означает новый факт, 0 — повтор.
 
-## 3.3–3.5. Преврати повторяемое сообщение в одну запись
+<details>
+<summary>Почему у события есть UUID, а регистрация всё равно должна быть INSERT</summary>
 
-1. В `registerIfNew` вставь четыре поля в `processed_events`. В конце SQL добавь `ON CONFLICT (event_id) DO NOTHING`. Для времени привяжи `event.occurredAt().atOffset(ZoneOffset.UTC)`. Верни `jdbc.sql(...).param(...).update() == 1`. Для первого сообщения будет `true`, для того же UUID — `false`.
-2. В `notifyWaiting` передай `bookId`, `eventId` и `occurredAt` из того же объекта. Ниже показан весь SQL этого шага. `RETURNING id` отдаёт только подписки, состояние которых действительно поменялось. `matched` — имя промежуточного результата внутри одного SQL.
+UUID пришёл извне и заполнен до сохранения. Для сущности без поля версии Spring Data JDBC по умолчанию использует значение идентификатора как признак того, новая ли запись. При заданном UUID обычный `save` может выбрать обновление. Здесь важна однозначная вставка с `ON CONFLICT (event_id) DO NOTHING` и количеством записанных строк. Выбери подходящие аннотации запроса по [памятке Spring Data JDBC](spring.md).
 
-```sql
-WITH matched AS (
-    UPDATE subscriptions
-       SET status = 'NOTIFIED'
-     WHERE book_id = :bookId AND status = 'ACTIVE'
-       AND created_at <= :occurredAt
-    RETURNING id
-)
-INSERT INTO notifications (subscription_id, event_id)
-SELECT id, :eventId FROM matched
-```
+</details>
 
-3. В `apply` сначала вызови `events.registerIfNew(event)`. При `true` вызови `notifications.notifyWaiting(event)`, при `false` заверши работу. `@Transactional` уже стоит на публичном методе. Если вставка ленты упадёт, регистрация UUID тоже откатится. После повтора останется возможность обработать событие.
+### 3.4. Сопоставь подписки и прочитай ленту
 
-## 3.6. Покажи результат через HTTP
+В [NotificationRepository](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/NotificationRepository.java) подключи `CrudRepository` с ключом `Long`. Подготовь SQL для **обоих** объявленных методов, затем перезапусти приложение.
 
-Контроллер для `GET /api/notifications?readerCode=ira` уже вызывает `feed.forReader`. В этом методе начни `SELECT n.id, e.book_id, e.loan_id, e.event_id FROM notifications n`. Присоедини `subscriptions s ON s.id = n.subscription_id` и `processed_events e ON e.event_id = n.event_id`. Отбери `s.reader_code = :readerCode` и упорядочи по `n.id`. Свяжи имя и заверши вызовом `.query(NotificationView.class).list()`. Для читателя без уведомлений получится `[]`.
+- `notifyWaiting`. Выбери по `bookId` активные подписки с `created_at <= occurredAt`. Переведи их в `NOTIFIED` и вставь уведомления для номеров подписок, которые реально удалось изменить. Метод возвращает количество созданных уведомлений.
+- `findForReader`. Прочитай уведомления одного читателя по возрастанию `notifications.id`. Возвращай [NotificationView](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/NotificationView.java). Это DTO для HTTP с четырьмя полями. У сущности `Notification` другой набор полей, соответствующий таблице.
 
-## 3.7. Проверь один живой вызов без первого сервиса
+<details>
+<summary>Как написать SQL без цикла по читателям</summary>
 
-1. Убедись, что рабочий топик создан в задании 1. В `shelf-notify/.../application.properties` установи `spring.kafka.listener.auto-startup=true`. Останови и заново запусти **Shelf Notify** в режиме **Debug**. Поставь breakpoint в `onMessage`. После подключения подписчика создай свежую активную подписку на книгу 7.
-2. **После оформления подписки** получи ключ и JSON с текущим временем. Выполни команду в обычном терминале из корня проекта.
+Потренируйся в psql. Сначала составь `UPDATE subscriptions … RETURNING id`. Возвращённые номера помести в именованный результат `WITH matched AS (…)`. Сразу за ним идёт `INSERT INTO notifications (subscription_id, event_id) SELECT id, :eventId FROM matched`. Условия отбора должны быть внутри UPDATE. В Java свяжи три параметра метода с именами в SQL. Для пробы в psql используй конкретные значения внутри `BEGIN` и закончи `ROLLBACK`, чтобы сохранить учебную подписку.
+
+Для второго метода начни с `notifications n`. По `n.subscription_id` присоедини `subscriptions s`, по `n.event_id` — `processed_events e`. Фильтр использует `s.reader_code`. Выбери `n.id, e.book_id, e.loan_id, e.event_id`. Эти имена позволяют Spring Data JDBC собрать каждый `NotificationView` из результата SELECT.
+
+</details>
+
+### 3.5. Свяжи две записи в одну транзакцию
+
+В [ReturnNotificationService.apply](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/ReturnNotificationService.java) сам внедри два репозитория и обозначь границу транзакции. Сначала зарегистрируй UUID. Для нового события создай уведомления. Если подписок нет, сам факт всё равно считается обработанным. При ошибке второго SQL вся операция должна откатиться, чтобы следующая попытка могла заново зарегистрировать UUID.
+
+Добавь сервис к зависимостям `LoanEventListener`. В `onMessage` вызови `apply` для возврата после успешного разбора. Передавай DTO. Слушатель занимается входом Kafka, а сервис решает, как менять данные. Ошибка базы должна выйти из обработчика, чтобы Spring Kafka мог повторить попытку.
+
+### 3.6. Собери GET ленты с нуля
+
+Ира открывает `GET http://localhost:8081/api/notifications?readerCode=ira`. В этом запросе `readerCode` находится после знака вопроса. Вспомни первый собственный GET каталога. Здесь ты снова решаешь, как сделать Java-метод доступным по HTTP.
+
+1. В [NotificationService.forReader](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/NotificationService.java) зарегистрируй сервис и передай ему репозиторий через конструктор. Убери пробелы по краям кода и вызови `findForReader`. При пустом результате нужен пустой список.
+2. В [NotificationController.forReader](../../shelf-notify/src/main/java/dev/bookshelf/notify/notification/NotificationController.java) самостоятельно зарегистрируй HTTP-контроллер, задай путь и метод. Свяжи аргумент с обязательным параметром строки запроса. Внедри сервис через конструктор и верни полученный список.
+3. Запусти обычный **Shelf Notify** и запроси ленту для нового читателя. Ожидай `200` и `[]`. Удали параметр из URL — Spring MVC должен вернуть `400`. [Зачем контроллеру сервис и как извлечь параметр](spring.md)
+
+### 3.7. Включи рабочий топик
+
+Убедись, что `bookshelf.loans.v1` создан в задании 1. В [application.properties](../../shelf-notify/src/main/resources/application.properties) включи `spring.kafka.listener.auto-startup=true`. Перезапусти **Shelf Notify** на 8081. Здесь используется группа `shelf-notify-v1`. Профиль Demo нужен только для отдельного опыта 3.2.
+
+## Как проверить
+
+1. Создай свежую активную подписку Иры на книгу 7. Используй `readerCode` из своего запроса в последующих шагах. **После подписки** получи ключ и JSON с текущим временем.
 
 ```sh
 docker compose -f compose.yaml -f compose.kafka.yaml exec -T notify-db psql -U notify -d shelf_notify -At -v book_id=7 -v loan_id=41 -f /workshop/return-line.sql
 ```
 
-3. Сохрани выведенную строку `41|{…}`. Открой producer в терминале, вставь её одним сообщением и нажми Enter.
+2. Сохрани выведенную строку `41|{…}`. Запусти producer, вставь её одним сообщением и нажми Enter.
 
 ```sh
 docker compose -f compose.yaml -f compose.kafka.yaml exec kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:29092 --topic bookshelf.loans.v1 --property parse.key=true --property "key.separator=|"
 ```
 
-4. В отладчике раскрой `record`, перейди в `dispatch` и `apply`, затем нажми **Resume**. В логе увидишь `key=41`, партицию и offset. Открой ленту своего читателя. В JSON будет `bookId: 7`, `loanId: 41` и UUID из генератора.
-5. Вставь в producer **ту же сохранённую строку**, продолжи выполнение. Новый offset больше первого. Запрос `SELECT count(*) FROM processed_events WHERE event_id = 'ТВОЙ_UUID';` даёт **1**. Количество уведомлений для этого читателя и события тоже **1**. Если лента пуста, сравни `book_id`, `status` и `created_at` подписки с `occurredAt` события. Одинаковая книга и подписка, созданная раньше возврата, должны совпасть.
+3. В ленте Иры найди сообщение с `loanId = 41` и UUID из генератора. Ещё раз отправь **ту же сохранённую строку**. Генератор при новом запуске создаёт новый UUID. После повтора в Kafka будет ещё одно смещение, а в ленте Иры для этого UUID останется одна строка.
+4. Выполни в БД уведомлений `SELECT event_id, loan_id FROM processed_events WHERE loan_id = 41;`. Для своего UUID найди одну строку. Проверь статус подписки, затем попробуй отменить её — ожидай `409`. Если уведомления нет, сопоставь `book_id`, `created_at` и `occurred_at`. [Дальше — возврат с настоящей полки](04-return-outbox.md)

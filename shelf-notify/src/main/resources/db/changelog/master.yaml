@@ -1,3 +1,3 @@
 databaseChangeLog: []
-# TODO 2.1. Когда 001-subscriptions.sql готов, замени [] блоком include из ТЗ.
+# TODO 2.1. Когда 001-subscriptions.sql готов, подключи его через include.
 # TODO 3.1. Добавь второй include после первого, когда 002-notifications.sql готов.

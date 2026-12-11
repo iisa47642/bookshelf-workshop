@@ -2,14 +2,16 @@
 
 Аня берёт последнего «Хоббита». Ира подписывается на возврат и видит уведомление, когда Аня приносит книгу обратно. В `main` уже работают каталог, выдача и возврат. На занятиях ты свяжешь полку со вторым сервисом через Kafka и напишешь фоновую публикацию через JobRunr.
 
-**[Текущий практикум — оглавление и задания](docs/specs/README.md)**
+**[Задания второй итерации и общая спецификация](docs/specs/README.md)**
+
+Для новых функций в проекте есть классы с сигнатурами и номерами шагов. Первое самостоятельное упражнение на Spring — собрать подписки в задании 2. Справка к нему объясняет, как связать контроллер, сервис и интерфейс Spring Data JDBC через конструкторы. [Памятка по Spring](docs/specs/spring.md)
 
 ## Как открыть проект в IntelliJ IDEA
 
 1. Установи JDK 21 и запусти Docker с Compose. На новом ноутбуке выполни `git clone https://github.com/iisa47642/bookshelf-workshop.git`. В существующей копии на ветке `main` выполни `git pull --ff-only origin main`.
 2. Открой корневой `pom.xml` как Maven-проект. Выбери **Project SDK → JDK 21**. Во вкладке **Maven** нажми **+** и добавь `shelf-notify/pom.xml`. IDEA сама распознает `src/main/java` в каждом Maven-модуле.
 3. Для запуска текущего стенда из корня выполни `docker compose -f compose.yaml -f compose.kafka.yaml up -d --wait`. Готовность трёх контейнеров покажет та же команда с `ps` вместо `up -d --wait`.
-4. Запусти конфигурации **Bookshelf** и **Shelf Notify**. Открой `http://localhost:8080/actuator/health` и `http://localhost:8081/actuator/health`. В обоих ответах должно быть `"status":"UP"`. В задании 5 конфигурация **Bookshelf Publisher** запускает полку с фоновым обработчиком.
+4. Запусти конфигурации **Bookshelf** и **Shelf Notify**. Открой `http://localhost:8080/actuator/health` и `http://localhost:8081/actuator/health`. В обоих ответах должно быть `"status":"UP"`. После первого запуска у нового сервиса готовы инфраструктура и проверка состояния. Маршруты подписок и ленты ты добавишь в заданиях 2 и 3. **Shelf Notify Demo** пригодится после того, как зарегистрируешь listener в шаге 3.2, а **Bookshelf Publisher** — после настройки задания в шаге 5.3.
 5. Если хочешь начать с первого упражнения без Kafka, в задании 0 есть самостоятельный запуск только полки и PostgreSQL. [Задание по Docker](docs/specs/00-docker.md)
 
 В терминале macOS/Linux для полки можно использовать `./mvnw spring-boot:run`, для сервиса уведомлений — `./mvnw -f shelf-notify/pom.xml spring-boot:run`. В PowerShell замени `./mvnw` на `.\mvnw.cmd`. По окончании занятий останови Java-процессы и выполни `docker compose -f compose.yaml -f compose.kafka.yaml down`. Именованные тома сохранят учебные данные.

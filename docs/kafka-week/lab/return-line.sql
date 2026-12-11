@@ -1,5 +1,5 @@
--- In psql: set book_id and loan_id through -v on the command line.
--- Output is one line for Kafka's console producer: key|JSON.
+-- Номера книги и выдачи задаются через параметры -v программы psql.
+-- Результат — одна строка для консольного отправителя Kafka в формате ключ|JSON.
 SELECT :'loan_id' || '|' || json_build_object(
     'eventId', gen_random_uuid(),
     'type', 'LoanReturned',

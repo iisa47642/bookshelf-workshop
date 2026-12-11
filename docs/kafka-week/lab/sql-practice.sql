@@ -1,4 +1,4 @@
--- Run in one interactive psql session. Objects are temporary and belong to this session.
+-- Запускай в одной сессии psql. Временные таблицы существуют до конца этой сессии.
 CREATE TEMP TABLE lab_subscriptions (
     id bigint PRIMARY KEY,
     reader_code text NOT NULL,

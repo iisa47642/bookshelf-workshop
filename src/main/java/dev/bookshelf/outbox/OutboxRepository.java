@@ -1,32 +1,13 @@
 package dev.bookshelf.outbox;
 
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Repository;
-
-import java.util.List;
+import java.time.Instant;
 import java.util.UUID;
 
-@Repository
-public class OutboxRepository {
+public interface OutboxRepository {
+    // TODO 4.2. Подключи Spring Data JDBC и задай SQL для новой строки outbox.
+    int append(UUID eventId, String type, long loanId, long bookId, Instant occurredAt);
 
-    private final JdbcClient jdbc;
-
-    public OutboxRepository(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    public void append(LoanEvent event) {
-        // TODO 4.2. Сохрани поля факта в outbox_events, sent_at пока NULL.
-        throw new UnsupportedOperationException("TODO 4.2 · append");
-    }
-
-    public List<LoanEvent> findPending(int limit) {
-        // TODO 5.1. Верни одну партию ожидающих событий в устойчивом порядке.
-        throw new UnsupportedOperationException("TODO 5.1 · findPending");
-    }
-
-    public void markSent(UUID eventId) {
-        // TODO 5.1. Отметь только эту ожидающую строку после подтверждения Kafka.
-        throw new UnsupportedOperationException("TODO 5.1 · markSent");
-    }
+    // TODO 5.1. Добавь методы чтения партии и отметки отправки вместе с их SQL.
+    // List<OutboxEvent> findPending(int limit)
+    // int markSent(UUID eventId)
 }

@@ -1,12 +1,16 @@
-# 6. Увидеть отставание, повтор и повреждённое сообщение
+# 6. Обработать ошибку и догнать журнал
 
-**История.** Сервис получает строку `{broken` между двумя обычными возвратами. Библиотекарю нужно доставить следующие возвраты, а разработчику — увидеть исходную запись с причиной ошибки. Для неисправимых сообщений у нас отдельный топик `bookshelf.loans.dlt.v1`. DLT означает «топик проблемных записей».
+Два возврата пришли в одну партицию. У первого сломан JSON, второй оформлен правильно. Библиотекарю нужно доставить Ире уведомление по второй записи, а разработчику — найти и разобрать первую. Отдельно проверим, что произойдёт при временной остановке PostgreSQL.
 
-## Где работать
+## Что реализовать
 
-- В [LoanEventListener.onMessage](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventListener.java) уже есть `catch` только для `InvalidLoanEventException`. Под breakpoint видно, какие ошибки перехватываются.
-- В [RejectedRecord](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/RejectedRecord.java) уже объявлены поля для сохранения исходной записи. Заполни `TODO 6.1` в [InvalidEventPublisher.publish](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/InvalidEventPublisher.java).
-- При временной ошибке PostgreSQL контейнер повторяет обработку с паузой в одну секунду. Это задаёт готовый бин в [KafkaProcessingConfiguration](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/KafkaProcessingConfiguration.java).
+1. Для сообщения с ошибкой формата запиши исходные данные и координаты в отдельный топик `bookshelf.loans.dlt.v1`. DLT — журнал записей, которые приложение не смогло разобрать.
+2. Если PostgreSQL временно недоступен, повтори обработку с паузой. Убедись, что корректное сообщение доходит до БД после восстановления.
+3. Проверь совместимость формата, добавив новое необязательное поле в JSON. Разберись, откуда продолжится чтение после остановки приложения.
+
+## Пример с книгами
+
+Приходит `41|{broken`, а затем полноценный возврат книги 7 с тем же ключом `41`. В DLT ожидаем исходную строку `{broken`, номер партиции, смещение и причину ошибки. В ленте Иры после обработки второй записи должно появиться одно уведомление.
 
 ```mermaid
 flowchart TD
@@ -19,58 +23,81 @@ flowchart TD
     D -->|"нет подтверждения"| P
 ```
 
-## 6.1. Дополни готового отправителя DLT
+## Где работать
 
-1. Команда из корня проекта создаёт топик для проблемных записей.
+### 6.1. Подготовь отправку в DLT
+
+Создай топик из корня проекта.
 
 ```sh
 docker compose -f compose.yaml -f compose.kafka.yaml exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic bookshelf.loans.dlt.v1 --partitions 3 --replication-factor 1
 ```
 
-2. В `publish(record, reason)` собери объект. Этот короткий пример показывает, как получить адрес даже тогда, когда JSON разобрать нельзя.
+В [InvalidEventPublisher.publish](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/InvalidEventPublisher.java) сам подключи необходимые зависимости. Вспомни, как ты передавал JSON в Kafka в [задании 5](05-jobrunr.md). Здесь вместо бизнес-события нужен [DTO RejectedRecord](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/RejectedRecord.java).
 
-```java
-var rejected = new RejectedRecord(record.topic(), record.partition(), record.offset(),
-        record.key(), record.value(), reason);
-String value = json.writeValueAsString(rejected);
-```
+| Поле | Что передать |
+| --- | --- |
+| `sourceTopic`, `sourcePartition`, `sourceOffset` | Значения `topic()`, `partition()` и `offset()` исходной записи. Вместе они однозначно задают её адрес в журнале. |
+| `key`, `value` | Исходный ключ и строка, которую не получилось разобрать. |
+| `reason` | Короткая причина, полученная от декодера. |
 
-3. Вызови `kafka.send("bookshelf.loans.dlt.v1", record.key(), value).get(10, TimeUnit.SECONDS)`. В [LoanEventSender.send](../../src/main/java/dev/bookshelf/outbox/LoanEventSender.java) есть полный рабочий образец ожидания и обработки трёх исключений. Сохрани этот порядок и здесь. Если процесс остановится после публикации в DLT и до фиксации позиции потребителя, повторную DLT-запись можно опознать по исходным `sourceTopic, sourcePartition, sourceOffset`.
-4. Перезапусти **Shelf Notify** с включённым listener. В producer рабочего топика из задания 3 отправь `41|{broken` и следом корректную строку `41|{…}` из генератора. Посмотри содержимое DLT из другого терминала.
+Сериализуй DTO и отправь его в DLT с прежним ключом. Дождись подтверждения брокера. Если отправка не удалась, дай исключению выйти из listener. Если остановить процесс после публикации, но до сохранения позиции группы, в DLT может прийти копия. Её узнают по трём исходным координатам.
+
+### 6.2. Разбери две разные причины сбоя
+
+В [LoanEventListener.onMessage](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventListener.java) добавь зависимость для DLT. Перехвати `InvalidLoanEventException` только вокруг вызова декодера. После подтверждённой отправки в DLT заверши обработку этой записи. Если упала транзакция БД, оставь ошибку для механизма повторов. Временный сбой подключения может исчезнуть, а сломанная строка JSON при каждом повторе будет той же самой.
+
+В [KafkaProcessingConfiguration.kafkaErrorHandler](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/KafkaProcessingConfiguration.java) настрой на учебном стенде повтор с паузой в одну секунду для временных сбоев. Объяви конфигурацию и зарегистрируй возвращаемый обработчик в контексте Spring. При длительном сбое такая политика задерживает продвижение читателя. Это будет видно в опыте с lag.
+
+<details>
+<summary>Зачем нужны @Configuration, @Bean и FixedBackOff</summary>
+
+`DefaultErrorHandler` поставляется Spring Kafka. Когда нужно самому выбрать аргументы конструктора чужого класса, можно зарегистрировать бин через фабричный метод. Для этого пометь сам класс как `@Configuration`, а метод, создающий объект, как `@Bean`. Обе аннотации находятся в `org.springframework.context.annotation`. Boot свяжет бин обработчика с фабрикой контейнеров listener.
+
+В конструктор `DefaultErrorHandler` передай стратегию `FixedBackOff` из `org.springframework.util.backoff`. Первый аргумент стратегии — пауза в миллисекундах, второй — число повторов. Для упражнения используй `1000` и `FixedBackOff.UNLIMITED_ATTEMPTS`. Для ошибок данных у тебя есть отдельный путь через DLT. Для решения о длительности повторов в рабочей системе пришлось бы учесть время восстановления, рост отставания и допустимую задержку уведомлений.
+
+</details>
+
+### 6.3. Прими дополнительное поле
+
+Открой [LoanEvent](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEvent.java). Договорись о поведении для неизвестных необязательных полей. Например, `@JsonIgnoreProperties` из `com.fasterxml.jackson.annotation` с параметром `ignoreUnknown = true` явно задаёт это правило для DTO. В зависимости от настроек Jackson такой вход уже может приниматься. Обязательные поля и ключ по-прежнему проверяй в своём [декодере](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventDecoder.java).
+
+## Как проверить
+
+**Повреждённая и следующая за ней корректная запись.** Оформи свежую подписку, сгенерируй возврат после оформления. В producer из [задания 3](03-consumer.md) отправь `41|{broken` и следом корректную строку `41|{…}`. Открой DLT в другом терминале.
 
 ```sh
 docker compose -f compose.yaml -f compose.kafka.yaml exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:29092 --topic bookshelf.loans.dlt.v1 --from-beginning --property print.key=true
 ```
 
-Ожидай JSON с исходным `value`, причиной и координатами рабочего топика. Корректная запись после него должна дойти до `processed_events`. При наличии подходящей активной подписки появится уведомление. Останови консольный просмотр через `Ctrl+C`.
+Сверь координаты ошибки с логом входной записи. Найди корректное уведомление в ленте. Затем в новой строке с новым UUID добавь `"source":"desk"`. Проверь новый UUID в `processed_events`. В ещё одной строке удали обязательный `bookId`. Она должна попасть в DLT. Останови консольный просмотр через `Ctrl+C`.
 
-## Отличи сбой инфраструктуры от сбоя данных
+**Временный отказ БД.** Сначала оформи другую активную подписку и подготовь корректную строку генератором, который использует контейнер БД. После этого останови базу командой `docker compose -f compose.yaml -f compose.kafka.yaml stop notify-db` и отправь сохранённую строку. Дождись ошибки соединения. Выполни ту же команду с `start notify-db`. После восстановления должна появиться одна запись для UUID и одно уведомление для подписки.
 
-Обе службы запущены. Подпиши нового читателя и временно останови БД уведомлений через `docker compose -f compose.yaml -f compose.kafka.yaml stop notify-db`. Отправь новый корректный возврат. В логе появляется ошибка подключения. После `docker compose -f compose.yaml -f compose.kafka.yaml start notify-db` та же запись обработается, в ленте будет одно новое уведомление. Отказ БД возникает **после** разбора JSON и уходит в повтор.
-
-Измени теперь корректный JSON, добавив новое поле `"source":"desk"`. Оно уже разрешено аннотацией на [LoanEvent](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEvent.java). Дай новому факту новый UUID. Затем отправь другой пример без обязательного `bookId`. Первый факт появится в `processed_events`, второй — в DLT.
-
-## Прочитай lag и назначения партиций
-
-Останови единственный работающий **Shelf Notify**, оставь Kafka включённой. После того как группа догнала журнал, отправь ещё три сообщения и прочитай позиции группы следующей командой.
+**Отставание группы.** Когда обработка закончится, останови **Shelf Notify** и отправь ещё три сообщения с уже использованным ключом. Прочитай позиции следующей командой.
 
 ```sh
 docker compose -f compose.yaml -f compose.kafka.yaml exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:29092 --describe --group shelf-notify-v1
 ```
 
-`CURRENT-OFFSET` — следующая сохранённая позиция группы, `LOG-END-OFFSET` — конец журнала. В этом опыте ожидай суммарное `LAG=3`. После перезапуска — 0. Для проверки распределения сначала останови **Shelf Notify Demo**, если он занимает порт 8082. Запусти второй экземпляр обычного `NotifyApplication` на `SERVER_PORT=8082`, сохрани `groupId=shelf-notify-v1`. В IDEA можно скопировать конфигурацию **Shelf Notify** и добавить эту переменную в копию. Два экземпляра с одной группой и одной БД разделят три партиции. Посмотри назначения, затем останови второй экземпляр.
+На партиции с этими записями при исходном нуле ожидай `LAG=3`. После запуска и успешной обработки `CURRENT-OFFSET` догонит `LOG-END-OFFSET`. Пустая позиция у партиции, где группа ещё ничего не зафиксировала, возможна.
+
+<details>
+<summary>Дополнительный опыт с двумя процессами и повторным чтением</summary>
+
+Скопируй конфигурацию обычного **Shelf Notify**, добавь `SERVER_PORT=8082` и запусти второй процесс с той же группой и БД. Если порт занят демонстрационным профилем, останови его. После перераспределения посмотри, как три партиции разделены между двумя читателями. Останови второй процесс и дождись, когда первый получит все назначения.
 
 ```sh
 docker compose -f compose.yaml -f compose.kafka.yaml exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:29092 --describe --group shelf-notify-v1 --members --verbose
 ```
 
-## Повтори чтение в учебной группе
-
-Закрой консольных читателей `lab-ira` из задания 1. В терминале контейнера Kafka выполни `cd /opt/kafka/bin`. Первая команда показывает, на какие позиции сместится **учебная** группа в `workshop.demo`, вторая сохраняет эти позиции.
+Закрой консольных читателей `lab-ira` из задания 1. В терминале контейнера Kafka выполни `cd /opt/kafka/bin`. В учебной группе `lab-ira` первая команда покажет план, вторая сохранит новые позиции для учебного топика `workshop.demo`.
 
 ```sh
 ./kafka-consumer-groups.sh --bootstrap-server kafka:29092 --group lab-ira --topic workshop.demo --reset-offsets --to-earliest --dry-run
 ./kafka-consumer-groups.sh --bootstrap-server kafka:29092 --group lab-ira --topic workshop.demo --reset-offsets --to-earliest --execute
 ```
 
-Запусти прежнюю консольную команду с `lab-ira`. Ты увидишь историю, которую брокер ещё хранит. На разбор принеси координаты одной проблемной записи, lag до/после запуска и вывод распределения трёх партиций. [Объяснение терминов и гарантий](../kafka-week/kafka-guide.md)
+Запусти прежнюю консольную команду с `lab-ira`. Ты увидишь историю, которую брокер ещё хранит. [Словарь и объяснение гарантий доставки](../kafka-week/kafka-guide.md)
+
+</details>

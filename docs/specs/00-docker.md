@@ -1,6 +1,14 @@
 # 0. Docker своими руками
 
-**Задача.** Упакуй уже написанную «Книжную полку» так, чтобы стажёр на другом ноутбуке мог запустить ту же Java и тот же PostgreSQL. Затем докажи, что данные переживают замену контейнера. Для работы нужны JDK 21, Maven Wrapper из репозитория и запущенный Docker Desktop или Docker Engine с Compose.
+Ты добавил книгу на одной машине и хочешь воспроизвести окружение на другой. Для занятия понадобятся JDK 21, Maven Wrapper из репозитория и запущенный Docker Desktop или Docker Engine с Compose.
+
+## Что реализовать
+
+Собери образ полки с Java 21. Опиши совместный запуск приложения и PostgreSQL. Сделай HTTP доступным на порту 18080 ноутбука и проверь, что БД переживает замену контейнера.
+
+## Пример с книгами
+
+Создай «Хоббита» и запиши выданный номер. Удали учебные контейнеры командой `down` и подними их заново. Получи ту же книгу по её номеру. Объясни, откуда новый процесс PostgreSQL взял сведения о книге.
 
 ## Где работать
 
@@ -49,7 +57,10 @@ flowchart LR
 ## 1. Собери образ полки
 
 1. В терминале из корня проекта собери JAR командой `./mvnw -DskipTests package`. Здесь мы проверяем упаковку уже написанного приложения. В `target` должен появиться `bookshelf-0.1.0-SNAPSHOT.jar`.
-2. В корневом **Dockerfile** у `TODO 0.1` допиши `COPY` и `ENTRYPOINT`. Первые две строки уже есть. Сверь итоговый файл с образцом ниже.
+2. В корневом **Dockerfile** у `TODO 0.1` допиши `COPY` и `ENTRYPOINT`. Первые две строки уже есть. Укажи JAR из `target` и путь запуска `/app/app.jar`. После своей попытки сравни с образцом.
+
+<details>
+<summary>Проверить содержимое Dockerfile</summary>
 
 ```dockerfile
 FROM eclipse-temurin:21-jre
@@ -57,6 +68,8 @@ WORKDIR /app
 COPY target/bookshelf-0.1.0-SNAPSHOT.jar app.jar
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ```
+
+</details>
 
 `FROM` даёт готовую среду исполнения Java 21. `WORKDIR` выбирает каталог в образе. `COPY` переносит в него собранный файл с ноутбука. `ENTRYPOINT` задаёт процесс, который запустится при старте контейнера. Точка в команде ниже передаёт каталог проекта как контекст сборки.
 
@@ -71,7 +84,10 @@ docker image ls bookshelf-api
 
 ## 2. Запусти приложение и базу вместе
 
-База уже описана в корневом `compose.yaml`. Открой рядом **compose.app.yaml**. У `TODO 0.2` добавь поля `ports`, `environment` и `depends_on` внутрь `api`, на том же уровне, что и `build`. Вот каким станет файл.
+База уже описана в корневом `compose.yaml`. Открой рядом **compose.app.yaml**. У `TODO 0.2` добавь поля `ports`, `environment` и `depends_on` внутрь `api`, на том же уровне, что и `build`. Сопоставь порт 18080 ноутбука с 8080 приложения. Укажи JDBC URL для соседнего контейнера и запуск после успешной проверки БД.
+
+<details>
+<summary>Проверить отступы YAML, проброс порта и переменные окружения</summary>
 
 ```yaml
 services:
@@ -87,6 +103,8 @@ services:
       postgres:
         condition: service_healthy
 ```
+
+</details>
 
 `0.0.0.0` разрешает Java принимать запросы на сетевом интерфейсе контейнера. С ноутбука вход ограничен `127.0.0.1`. Из IDEA база находится по `localhost:55432`, а внутри контейнера `localhost` указывает на сам контейнер `api`. Поэтому для соседней базы задано имя `postgres` и её внутренний порт `5432`. Имя и пароль уже есть в настройках полки.
 
@@ -107,7 +125,7 @@ curl -i http://localhost:18080/api/books -H 'Content-Type: application/json' -d 
 
 В PowerShell используй `Invoke-RestMethod -Method Post -Uri 'http://localhost:18080/api/books' -ContentType 'application/json; charset=utf-8' -Body (@{title='Хоббит в Docker'; copies=1} | ConvertTo-Json)`. Запомни число `id` из ответа.
 
-## 3. Докажи, что данные находятся в томе
+## Как проверить
 
 1. Открой `compose.yaml`. Строка `bookshelf-data:/var/lib/postgresql/data` связывает имя тома с каталогом, куда PostgreSQL пишет данные. Найди фактическое имя в выводе `docker volume ls`. Compose обычно добавляет к имени префикс проекта.
 2. Запиши результат `docker compose ps -q postgres`. Выполни `docker compose -f compose.yaml -f compose.app.yaml down`. Команда удаляет контейнеры и сеть проекта. Выполни `docker volume ls` ещё раз — том остался.

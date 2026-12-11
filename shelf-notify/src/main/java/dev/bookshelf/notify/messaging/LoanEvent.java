@@ -1,10 +1,8 @@
 package dev.bookshelf.notify.messaging;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
 import java.time.Instant;
 import java.util.UUID;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
+// DTO сообщения Kafka. TODO 6.3. Разреши новые необязательные поля JSON.
 public record LoanEvent(UUID eventId, String type, long loanId, long bookId, Instant occurredAt) {
 }

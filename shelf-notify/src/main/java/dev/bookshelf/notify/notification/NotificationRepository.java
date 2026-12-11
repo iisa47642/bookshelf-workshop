@@ -1,21 +1,13 @@
 package dev.bookshelf.notify.notification;
 
-import dev.bookshelf.notify.messaging.LoanEvent;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Repository;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 
-@Repository
-public class NotificationRepository {
+public interface NotificationRepository {
+    // TODO 3.4. Подключи Spring Data JDBC и задай SQL для обеих операций.
 
-    private final JdbcClient jdbc;
+    int notifyWaiting(UUID eventId, long bookId, Instant occurredAt);
 
-    public NotificationRepository(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    public void notifyWaiting(LoanEvent event) {
-        // TODO 3.4. UPDATE открытых подписок этой книги с RETURNING id,
-        // затем INSERT уведомлений только для возвращённых id.
-        throw new UnsupportedOperationException("TODO 3.4 · notifyWaiting");
-    }
+    List<NotificationView> findForReader(String readerCode);
 }

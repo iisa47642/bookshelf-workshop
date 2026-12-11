@@ -1,0 +1,3 @@
+--liquibase formatted sql
+-- TODO 4.1. Добавь changeset для outbox_events и индекс ожидающих строк.
+-- Подключи его к master.yaml после того, как SQL готов.

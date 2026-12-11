@@ -1,4 +1,3 @@
-# Задания 2 и 4. Подключи здесь SQL-файлы в порядке выполнения.
 databaseChangeLog:
   - include:
       file: scripts/001-books.sql
@@ -6,3 +5,4 @@ databaseChangeLog:
   - include:
       file: scripts/002-loans.sql
       relativeToChangelogFile: true
+# TODO 4.1. Когда scripts/003-outbox.sql заполнен, добавь include по образцу выше.

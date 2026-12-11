@@ -14,9 +14,9 @@ public interface LoanRepository extends CrudRepository<Loan, Long> {
     @Query("SELECT book_id FROM loans WHERE id = :loanId")
     Long getBookId(Long loanId);
 
+    // TODO 4.3. Обновляй только открытую выдачу. Верни число изменённых строк.
     @Modifying
     @Query("UPDATE loans SET returned_on = :currentTime WHERE id = :loanId")
     void giveBack(Long loanId, LocalDate currentTime);
 
-    // TODO 5. Закрой выдачу только при пустой дате возврата.
 }

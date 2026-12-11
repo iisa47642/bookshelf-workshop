@@ -1,0 +1,3 @@
+--liquibase formatted sql
+-- TODO 2.1. Напиши changeset с таблицей subscriptions и частичным уникальным
+-- индексом. Подключи файл в master.yaml только после того, как SQL готов.

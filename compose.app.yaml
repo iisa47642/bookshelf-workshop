@@ -1,0 +1,7 @@
+services:
+  api:
+    build: .
+    image: bookshelf-api:lesson
+    # TODO 0.2. Опубликуй порт 18080 ноутбука на порт 8080 контейнера.
+    # TODO 0.2. Передай адрес прослушивания Java и JDBC URL с именем postgres.
+    # TODO 0.2. Дождись состояния service_healthy у postgres.

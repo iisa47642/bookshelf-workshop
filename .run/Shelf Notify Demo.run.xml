@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Shelf Notify Demo" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="dev.bookshelf.notify.NotifyApplication" />
+    <module name="shelf-notify" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/shelf-notify" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.profiles.active=listener-demo" />
+    <method v="2"><option name="Make" enabled="true" /></method>
+  </configuration>
+</component>

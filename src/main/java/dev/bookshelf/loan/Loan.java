@@ -6,7 +6,6 @@ import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDate;
 
-// TODO 4. Свяжи запись с таблицей loans.
 @Table(name = "loans")
 public class Loan{
     @Id

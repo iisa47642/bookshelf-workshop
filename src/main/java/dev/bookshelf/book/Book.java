@@ -3,7 +3,6 @@ package dev.bookshelf.book;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
-// TODO 2. Свяжи запись с таблицей books и укажи первичный ключ.
 @Table(name = "books")
 public class Book {
     @Id

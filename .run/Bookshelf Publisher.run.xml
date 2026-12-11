@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Bookshelf Publisher" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="dev.bookshelf.BookshelfApplication" />
+    <module name="bookshelf" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.profiles.active=publisher" />
+    <method v="2"><option name="Make" enabled="true" /></method>
+  </configuration>
+</component>

@@ -1,0 +1,26 @@
+@api = http://localhost:8080
+
+### 1. Создать книгу
+POST {{api}}/api/books
+Content-Type: application/json
+
+{"title":"Хоббит для возврата","copies":1}
+
+> {% client.global.set("returnBook", response.body.id); %}
+
+### 2. Выдать экземпляр
+POST {{api}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{returnBook}},"borrower":"Аня"}
+
+> {% client.global.set("returnLoan", response.body.id); %}
+
+### 3. Вернуть. Для повтора отправить эту же секцию ещё раз
+POST {{api}}/api/loans/{{returnLoan}}/return
+
+### 4. После обоих возвратов количество свободных экземпляров равно 1
+GET {{api}}/api/books/{{returnBook}}
+
+### 5. Неизвестная выдача
+POST {{api}}/api/loans/-1/return

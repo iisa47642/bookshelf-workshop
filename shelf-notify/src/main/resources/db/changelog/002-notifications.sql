@@ -1,0 +1,3 @@
+--liquibase formatted sql
+-- TODO 3.1. Напиши changeset с таблицами processed_events и notifications.
+-- Подключи файл в master.yaml после 001-subscriptions.sql.

@@ -1,0 +1,29 @@
+@base = http://localhost:8081
+@book = 7
+@reader = ira-lab
+
+### 1. Создать активную подписку (201). Назначь новое имя читателя для нового опыта.
+POST {{base}}/api/subscriptions
+Content-Type: application/json
+
+{"readerCode":"{{reader}}","bookId":{{book}}}
+
+> {% if (response.status === 201) client.global.set("demoSubscription", response.body.id); %}
+
+### 2. Повтор той же активной подписки (409)
+POST {{base}}/api/subscriptions
+Content-Type: application/json
+
+{"readerCode":"{{reader}}","bookId":{{book}}}
+
+### 3. Некорректный запрос (400)
+POST {{base}}/api/subscriptions
+Content-Type: application/json
+
+{"readerCode":" ","bookId":0}
+
+### 4. Отменить по id из первого ответа (204). Отправь второй раз для проверки повтора.
+DELETE {{base}}/api/subscriptions/{{demoSubscription}}
+
+### 5. Посмотреть ленту этого читателя
+GET {{base}}/api/notifications?readerCode={{reader}}

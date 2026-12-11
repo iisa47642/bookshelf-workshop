@@ -9,7 +9,6 @@ import java.util.List;
 
 @Repository
 public interface BookRepository extends CrudRepository<Book, Long> {
-    // TODO 2. Подключи Spring Data JDBC и добавь метод чтения по возрастанию id.
     List<Book> findAllByOrderByIdAsc();
 
     Book findBookById(Long id);
@@ -17,7 +16,6 @@ public interface BookRepository extends CrudRepository<Book, Long> {
     @Modifying
     @Query("UPDATE books SET available_copies = available_copies-1 WHERE id = :id")
     void decreaseCopies(Long id);
-    // TODO 4 и 5. Добавь SQL для выдачи и возврата одного экземпляра.
 
     @Modifying
     @Query("UPDATE books SET available_copies = available_copies+1 WHERE id = :id")

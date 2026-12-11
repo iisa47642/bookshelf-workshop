@@ -1,6 +1,7 @@
 package dev.bookshelf.loan;
 
 import dev.bookshelf.book.BookService;
+import dev.bookshelf.outbox.OutboxRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,11 +14,12 @@ public class LoanService {
     private final LoanRepository loanRepository;
 
     private final BookService bookService;
+    private final OutboxRepository outbox;
 
-
-    public LoanService(LoanRepository loanRepository, BookService bookService){
+    public LoanService(LoanRepository loanRepository, BookService bookService, OutboxRepository outbox) {
         this.loanRepository = loanRepository;
         this.bookService = bookService;
+        this.outbox = outbox;
     }
 
     @Transactional
@@ -35,6 +37,8 @@ public class LoanService {
         return loanRepository.findOpen();
     }
 
+    // TODO 4.4. Объедини закрытие выдачи, изменение остатка и outbox.append
+    // в одной транзакции. Повторный возврат должен завершиться без изменений.
     public void giveBack(Long loanId) {
         loanRepository.giveBack(loanId, LocalDate.now());
         Long bookId = loanRepository.getBookId(loanId);

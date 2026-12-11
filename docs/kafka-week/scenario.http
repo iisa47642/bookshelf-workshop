@@ -1,0 +1,33 @@
+@api = http://localhost:8080
+@notify = http://localhost:8081
+
+### Добавляем книгу с одним экземпляром
+POST {{api}}/api/books
+Content-Type: application/json
+
+{"title":"Хоббит","copies":1}
+
+> {% client.global.set("courseBook", response.body.id); %}
+
+### В этом проекте номер книги передаётся в теле выдачи
+POST {{api}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{courseBook}},"borrower":"Аня"}
+
+> {% client.global.set("courseLoan", response.body.id); %}
+
+### Ира подписывается раньше возврата
+POST {{notify}}/api/subscriptions
+Content-Type: application/json
+
+{"bookId":{{courseBook}},"readerCode":"ira"}
+
+### Аня возвращает книгу
+POST {{api}}/api/loans/{{courseLoan}}/return
+
+### Повтор того же запроса
+POST {{api}}/api/loans/{{courseLoan}}/return
+
+### После прохода JobRunr и обработки события здесь одно новое уведомление
+GET {{notify}}/api/notifications?readerCode=ira

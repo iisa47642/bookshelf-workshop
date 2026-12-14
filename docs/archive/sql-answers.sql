@@ -1,6 +1,4 @@
--- Сверка после собственной попытки. В свежей сессии psql выполни:
--- \i /workshop/sql-practice.sql
--- \i /workshop/sql-answers.sql
+-- В свежем соединении выполни sql-practice.sql, затем этот файл.
 
 -- 1. Время может совпасть. Второй ключ задаёт устойчивый порядок.
 SELECT id, reader_code

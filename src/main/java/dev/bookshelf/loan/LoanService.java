@@ -34,8 +34,8 @@ public class LoanService {
         return loanRepository.findOpen();
     }
 
-    // TODO 4.4. Добавь зависимость для outbox. Объедини возврат и запись события
-    // в транзакции. Для одной выдачи увеличивай остаток только один раз.
+    // TODO 1.3. После первого возврата передай сведения о книге и выдаче отправителю.
+    // TODO 4.3. Перенеси отправку в фоновую задачу. Здесь сохраняй возврат и событие вместе.
     public void giveBack(Long loanId) {
         loanRepository.giveBack(loanId, LocalDate.now());
         Long bookId = loanRepository.getBookId(loanId);

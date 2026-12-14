@@ -1,29 +1,39 @@
-@base = http://localhost:8081
-@book = 7
-@reader = ira-lab
+@shelf = http://localhost:8080
+@notify = http://localhost:8081
 
-### 1. Создать активную подписку (201). Назначь новое имя читателя для нового опыта.
-POST {{base}}/api/subscriptions
+### 1. Поставь на полку «Хоббита»
+POST {{shelf}}/api/books
 Content-Type: application/json
 
-{"readerCode":"{{reader}}","bookId":{{book}}}
+{"title":"Хоббит","copies":1}
 
-> {% if (response.status === 201) client.global.set("demoSubscription", response.body.id); %}
+> {% client.global.set("subscriptionBook", response.body.id); %}
 
-### 2. Повтор той же активной подписки (409)
-POST {{base}}/api/subscriptions
+### 2. Выдай книгу Ане
+POST {{shelf}}/api/loans
 Content-Type: application/json
 
-{"readerCode":"{{reader}}","bookId":{{book}}}
+{"bookId":{{subscriptionBook}},"borrower":"Аня"}
 
-### 3. Некорректный запрос (400)
-POST {{base}}/api/subscriptions
+### 3. Ира подписывается. Повторный запуск показывает, что она уже ждёт эту книгу
+POST {{notify}}/api/subscriptions
 Content-Type: application/json
 
-{"readerCode":" ","bookId":0}
+{"readerCode":"ira","bookId":{{subscriptionBook}}}
 
-### 4. Отменить по id из первого ответа (204). Отправь второй раз для проверки повтора.
-DELETE {{base}}/api/subscriptions/{{demoSubscription}}
+> {% if (response.status === 201) client.global.set("iraSubscription", response.body.id); %}
 
-### 5. Посмотреть ленту этого читателя
-GET {{base}}/api/notifications?readerCode={{reader}}
+### 4. Олег подписывается на ту же книгу
+POST {{notify}}/api/subscriptions
+Content-Type: application/json
+
+{"readerCode":"oleg","bookId":{{subscriptionBook}}}
+
+### 5. Ира отменяет свою просьбу. Запрос можно повторить
+DELETE {{notify}}/api/subscriptions/{{iraSubscription}}
+
+### 6. Попробуй оформить подписку с пустым именем
+POST {{notify}}/api/subscriptions
+Content-Type: application/json
+
+{"readerCode":" ","bookId":{{subscriptionBook}}}

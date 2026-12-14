@@ -1,33 +1,47 @@
-@api = http://localhost:8080
+@shelf = http://localhost:8080
 @notify = http://localhost:8081
 
-### Добавляем книгу с одним экземпляром
-POST {{api}}/api/books
+### 1. Положить на полку один экземпляр «Хоббита». Запомни id книги
+POST {{shelf}}/api/books
 Content-Type: application/json
 
 {"title":"Хоббит","copies":1}
 
 > {% client.global.set("courseBook", response.body.id); %}
 
-### В этом проекте номер книги передаётся в теле выдачи
-POST {{api}}/api/loans
+### 2. Выдать его Ане. В ответе будет номер выдачи
+POST {{shelf}}/api/loans
 Content-Type: application/json
 
 {"bookId":{{courseBook}},"borrower":"Аня"}
 
 > {% client.global.set("courseLoan", response.body.id); %}
 
-### Ира подписывается раньше возврата
+### 3. Ира просит сообщить о возврате
 POST {{notify}}/api/subscriptions
 Content-Type: application/json
 
 {"bookId":{{courseBook}},"readerCode":"ira"}
 
-### Аня возвращает книгу
-POST {{api}}/api/loans/{{courseLoan}}/return
+### 4. Олег тоже подписывается
+POST {{notify}}/api/subscriptions
+Content-Type: application/json
 
-### Повтор того же запроса
-POST {{api}}/api/loans/{{courseLoan}}/return
+{"bookId":{{courseBook}},"readerCode":"oleg"}
 
-### После прохода JobRunr и обработки события здесь одно новое уведомление
+> {% if (response.status === 201) client.global.set("olegSubscription", response.body.id); %}
+
+### 5. Олег передумал. Ира продолжает ждать книгу
+DELETE {{notify}}/api/subscriptions/{{olegSubscription}}
+
+### 6. Аня возвращает книгу. Для проверки двойного нажатия повтори только этот запрос
+POST {{shelf}}/api/loans/{{courseLoan}}/return
+
+### 7. Что увидит Ира
 GET {{notify}}/api/notifications?readerCode=ira
+
+### 8. Что увидит Олег
+GET {{notify}}/api/notifications?readerCode=oleg
+
+### 9. Сколько экземпляров сейчас на полке
+GET {{shelf}}/api/books/{{courseBook}}

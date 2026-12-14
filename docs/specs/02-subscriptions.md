@@ -1,111 +1,80 @@
-# 2. Подписаться на возврат книги
+# 2. Запомнить, кто ждёт книгу
 
-Ира ждёт «Хоббита». Она нажала «Сообщить о возврате» два раза. Библиотекарь должен увидеть одну активную подписку. Позже Ира сможет отменить её и подписаться снова.
+Аня забрала последнего «Хоббита». Ира спрашивает библиотекаря, можно ли сообщить ей о возврате. Олег хочет того же. Позже Ира находит книгу у друга и отменяет свою просьбу. Олег продолжает ждать.
 
-## Что реализовать
+## Что должно получиться
 
-Собери первый HTTP-сценарий в **Shelf Notify**. Запусти стенд из [задания 1](01-kafka-lab.md) и открой `http://localhost:8081/actuator/health`. Начальная точка — `UP` на проверке состояния и `404` по адресу подписок. На этом занятии используются PostgreSQL и HTTP.
+В **Shelf Notify** добавь две возможности — подписаться на возврат и отменить свою подписку. Просьба должна сохраниться, даже если закрыть и снова открыть программу.
 
-| Действие | Ожидаемый результат |
+| Что сделал читатель | Как должна ответить программа |
 | --- | --- |
-| `POST /api/subscriptions` с корректными данными | `201` и созданная подписка. |
-| Повтор для той же пары читатель + книга | `409`, пока первая подписка активна. |
-| Пустое имя, имя из пробелов или длиннее 64 символов, отсутствующий либо неположительный `bookId` | `400`. |
-| `DELETE /api/subscriptions/{id}` | Активная подписка становится `CANCELLED`. Первый и повторный запросы дают `204` с пустым телом. |
-| Отмена неизвестной подписки или подписки со статусом `NOTIFIED` | Для неизвестной — `404`. После отправки уведомления — `409`. |
+| Ира подписалась впервые | `201`. Появилась запись о её просьбе. |
+| Ира случайно нажала ещё раз | `409`. У неё уже есть активная подписка. |
+| Олег подписался на ту же книгу | `201`. У него своя подписка. |
+| Ира отменила просьбу, потом нажала ещё раз | Оба раза `204`. Олег продолжает ждать книгу. |
+| Ира подписалась заново | `201` с новым номером подписки. |
+| Имя пустое или длиннее 64 символов, номер книги пропущен либо меньше 1 | `400`. Исправь данные и попробуй снова. |
+
+```mermaid
+flowchart LR
+    B["Хоббит на руках у Ани"] --> I["Ира подписалась"]
+    B --> O["Олег подписался"]
+    I --> C["Ира отменила просьбу"]
+    O --> W["Олег продолжает ждать"]
+```
 
 ## Пример с книгами
 
-На порту 8081 отправь `POST /api/subscriptions`. Используй `Content-Type: application/json` и эти значения полей.
-
-```json
-{"readerCode":"  ira  ","bookId":7}
-```
-
-При первом запросе с этой парой статус ответа — `201`. Для подписки с номером 15 тело ответа выглядит так.
+Пусть полка присвоила книге номер 7. Для подписки Иры отправь `POST /api/subscriptions` на порту 8081 с полями `{"readerCode":"ira","bookId":7}`. Если номер её новой подписки равен 15, программа вернёт такой ответ.
 
 ```json
 {"id":15,"readerCode":"ira","bookId":7,"status":"ACTIVE"}
 ```
 
-Для отмены используй `DELETE /api/subscriptions/15`. Значение `7` идентифицирует книгу, `15` — конкретную подписку Иры. У Олега на ту же книгу будет своя строка.
-
-```mermaid
-flowchart LR
-    A["POST · JSON"] --> B["SubscriptionController<br/>проверяет запрос"]
-    B --> C["SubscriptionService<br/>готовит данные"]
-    C --> D["SubscriptionRepository<br/>выполняет запрос"]
-    D --> E[("subscriptions")]
-    E -->|"создана строка"| F["201 и DTO"]
-    E -->|"активный дубль"| G["409"]
-```
+`7` — номер книги. `15` — номер просьбы Иры. Поэтому для отмены используется `DELETE /api/subscriptions/15`. В [запросах занятия](../kafka-week/lab/subscriptions.http) IDEA сама подставит номера, которые выдал твой проект.
 
 ## Где работать
 
-Все файлы этого задания относятся к модулю `shelf-notify`. Двигайся от таблицы к контроллеру. Рядом можно открыть [разбор аннотаций, зависимостей и ошибок старта](spring.md).
+Выполняй шаги в `shelf-notify`. На этом занятии ты повторишь путь, который уже проходил с каталогом книг.
 
-### 2.1. Таблица и миграция
+**2.1. Сохрани просьбу.** Создай таблицу `subscriptions`. Для каждой просьбы нужны номер, имя читателя, номер книги, время подписки и состояние. Время нужно, чтобы позже отличить тех, кто ждал книгу в момент возврата. [Файл таблицы](../../shelf-notify/src/main/resources/db/changelog/001-subscriptions.sql) · [Список изменений базы](../../shelf-notify/src/main/resources/db/changelog/master.yaml)
 
-Открой [001-subscriptions.sql](../../shelf-notify/src/main/resources/db/changelog/001-subscriptions.sql) и [master.yaml](../../shelf-notify/src/main/resources/db/changelog/master.yaml). В начале SQL-файла есть заголовок Liquibase. Следующей строкой укажи `--changeset workshop:001-subscriptions`. Создай таблицу `subscriptions`. Все пять полей обязательны.
+**2.2. Научи программу читать и менять подписку.** Опиши обычный класс `Subscription`. Через репозиторий добавляй новую просьбу и отменяй только ту, которая ещё активна. [Subscription](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/Subscription.java) · [SubscriptionRepository](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionRepository.java)
 
-| Колонка PostgreSQL | Поле Java | Для чего нужна |
-| --- | --- | --- |
-| `id bigint generated by default as identity primary key` | `Long id` | Номер конкретной подписки для отмены. |
-| `reader_code varchar(64)` | `String readerCode` | Код читателя для запроса ленты. |
-| `book_id bigint` с проверкой `> 0` | `long bookId` | Идентификатор книги из полки. Она находится в отдельной БД. |
-| `created_at timestamptz default now()` | `Instant createdAt` | Чтобы старый возврат не попал новому подписчику. |
-| `status varchar(16)` с ограничением на три допустимых значения | `SubscriptionStatus status` | `ACTIVE`, `CANCELLED` или `NOTIFIED`. |
+**2.3. Определи правила.** В `subscribe` убери пробелы по краям имени. В `cancel` различай три случая — просьба отменена, уведомление уже отправлено, такого номера нет. [SubscriptionService](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionService.java)
 
-Добавь уникальный индекс на `reader_code, book_id` только для `ACTIVE`. При обычной уникальности по всей таблице старая отменённая запись мешала бы новой подписке.
+**2.4. Прими запросы читателей.** Добавь создание и отмену в контроллер. Сам свяжи его с сервисом, а сервис — с репозиторием. [SubscriptionController](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionController.java) · [Поля запроса](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/CreateSubscriptionRequest.java)
 
 <details>
-<summary>Как подключить файл к Liquibase и ограничить только активные подписки</summary>
+<summary>Подсказка к 2.1 и 2.2 · как описать таблицу и защититься от двойного нажатия</summary>
 
-В master замени пустой список на `databaseChangeLog` с элементом `include`. Укажи в нём `file: 001-subscriptions.sql` и `relativeToChangelogFile: true`. Образец отступов есть в [master полки](../../src/main/resources/db/changelog/master.yaml). Путь считается от расположения master, поэтому здесь файл лежит рядом.
+Добавь в начало SQL после заголовка строку `--changeset workshop:001-subscriptions`. Когда SQL будет готов, подключи файл в `master.yaml` через `include`. Пример отступов есть в [полке](../../src/main/resources/db/changelog/master.yaml). Файл подписок лежит рядом с master.
 
-В SQL после `CREATE UNIQUE INDEX` укажи имя, таблицу и пару колонок. Условие `WHERE status = 'ACTIVE'` в конце ограничит индекс активными строками. Сделай это до первого применения новой миграции. Если миграция уже применена, последующие изменения оформляй новым changeset.
+| Поле таблицы | Поле класса |
+| --- | --- |
+| `id bigint generated by default as identity primary key` | `Long id` |
+| `reader_code varchar(64)` | `String readerCode` |
+| `book_id bigint` с условием `> 0` | `long bookId` |
+| `created_at timestamptz default now()` | `Instant createdAt` |
+| `status varchar(16)` | `SubscriptionStatus status` |
+
+Все поля обязательны. Состояния означают «ждёт» (`ACTIVE`), «передумал» (`CANCELLED`) и «получил уведомление» (`NOTIFIED`). Поставь ограничение уникальности на пару читатель + книга только для `ACTIVE`. Для этого в конце `CREATE UNIQUE INDEX` добавь `WHERE status = 'ACTIVE'`. Тогда после отмены Ира сможет подписаться снова.
+
+В `Subscription` добавь конструктор, геттеры и разметку для таблицы с первичным ключом. В `SubscriptionRepository` подключи `CrudRepository` с ключом `Long`. В `insertActive` используй вставку с `ON CONFLICT (reader_code, book_id) WHERE status = 'ACTIVE' DO NOTHING RETURNING *`. При первом вызове получишь строку, при повторе — пустой `Optional`. В `cancelActive` изменяй только запись со статусом `ACTIVE` и верни число изменённых строк. [Как задавать запросы в Spring Data JDBC](spring.md)
 
 </details>
 
-Перезапусти **Shelf Notify**. В psql базы `shelf_notify` выполни `\d subscriptions`. Найди пять полей, первичный ключ и уникальный индекс. [Команда входа в БД](manual.md)
-
-### 2.2. Сущность и интерфейс Spring Data JDBC
-
-1. Опиши [Subscription](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/Subscription.java) как обычный класс с полями из таблицы, одним конструктором и геттерами. Свяжи класс с таблицей, отметь первичный ключ. Для статуса уже есть [перечисление](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionStatus.java).
-2. В [SubscriptionRepository](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionRepository.java) самостоятельно подключи `CrudRepository` с типом сущности и её ключа. Для каждого из двух методов выбери SQL и подходящие аннотации из Spring Data JDBC. Для чтения по номеру позднее пригодится унаследованный `findById`.
-3. `insertActive` должен создать строку со статусом `ACTIVE` и вернуть `Optional<Subscription>`. При одновременных POST решение о дубле принимает БД. Для `cancelActive` измени только активную запись по номеру и верни число изменённых строк.
-
 <details>
-<summary>Чем отличаются два запроса и почему первый возвращает Optional</summary>
+<summary>Подсказка к 2.3 и 2.4 · как связать сервис и контроллер</summary>
 
-Сначала проверь форму первой операции прямо в psql на другой паре, например `demo, 91`. Вставь читателя, книгу и статус. После `VALUES` добавь `ON CONFLICT (reader_code, book_id) WHERE status = 'ACTIVE' DO NOTHING` и `RETURNING *`. При первой вставке вернётся вся строка с номером и временем. При повторе — ноль строк. Это и описывает `Optional`. В Java вставь SQL в `@Query` и замени пробные значения на именованные параметры `:readerCode` и `:bookId`.
+Сервис получает репозиторий через конструктор. Для создания преобразуй сохранённую запись в [SubscriptionView](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionView.java). Пустой результат создания означает повтор. Для отмены сначала вызови `cancelActive`. Если изменилось 0 строк, вызови `findById` и посмотри, почему. Повтор отмены тоже даёт `DONE`, уже сработавшая просьба — `ALREADY_NOTIFIED`, неизвестный номер — `NOT_FOUND`. Объедини действия каждого метода в его транзакции.
 
-У отмены результат другой. Достаточно знать, изменена ли одна строка. Укажи `@Modifying` вместе с `@Query`, а в SQL ограничь `UPDATE` по `id` и исходному статусу. Если у метода остался только заголовок без SQL, Spring при запуске попытается вывести запрос из его имени. Формы `insertActive` и `cancelActive` требуют собственного запроса.
+Контроллер отвечает за путь, проверку тела запроса и код ответа. Неизвестный номер при отмене даёт `404`, отмена уже доставленного уведомления — `409`. Для проверки имени и номера вспомни `@Valid` и ограничения из `jakarta.validation.constraints`. [Памятка по Spring](spring.md)
 
 </details>
-
-### 2.3. Сервис принимает решение
-
-В [SubscriptionService](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionService.java) сам зарегистрируй бин, создай поле репозитория и передай зависимость через конструктор. Обе операции меняют данные. Определи границу транзакции на публичных методах.
-
-- В `subscribe` убери пробелы по краям кода читателя. Сохрани подписку через репозиторий. Преобразуй полученную сущность в [SubscriptionView](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionView.java), сохраняя смысл пустого результата. Внешнему клиенту достаточно четырёх полей. `createdAt` понадобится внутри сервиса.
-- В `cancel` сначала попробуй изменить активную запись. Одна изменённая строка даёт `DONE`. При нуле прочитай подписку по номеру. Отменённая даёт `DONE`, уже сработавшая — `ALREADY_NOTIFIED`, отсутствие строки — `NOT_FOUND`.
-
-<details>
-<summary>Зачем отмена начинает с UPDATE</summary>
-
-Пока один поток читает статус и решает, можно ли отменить, другой может успеть создать уведомление. Условие `status = 'ACTIVE'` в самом UPDATE проверяется при записи. Число изменённых строк говорит, удалось ли именно этой операции первой завершить ожидание.
-
-</details>
-
-### 2.4. Контроллер и проверка запроса
-
-Открой [SubscriptionController](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionController.java) и [CreateSubscriptionRequest](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/CreateSubscriptionRequest.java). Сам выбери аннотации класса, пути, HTTP-методов и параметров. Внедри один сервис через конструктор. Расставь ограничения входных полей на DTO и включи проверку при чтении тела запроса.
-
-Переведи результаты сервиса в статусы из первой таблицы. Для ошибки в конкретном маршруте подойдёт `ResponseStatusException`. Когда несколько контроллеров будут обрабатывать одно и то же исключение, пригодится общий обработчик. Здесь достаточно решения на уровне текущего маршрута. [Как связать Spring MVC и сервис](spring.md)
 
 ## Как проверить
 
-1. В [subscriptions.http](../kafka-week/lab/subscriptions.http) выбери новый `@reader`, выполни запросы 1–4. Ожидай **201 → 409 → 400 → 204**. Повтор № 4 даёт `204`. Повтор № 1 создаёт подписку с новым номером.
-2. Выполни `SELECT id, reader_code, book_id, status FROM subscriptions WHERE book_id = 7 ORDER BY id;`. Для своего читателя найди одну отменённую и одну активную подписку.
-3. Перезапусти приложение и убедись, что текущая подписка сохранилась. Оставь её активной для [проверки возврата в задании 3](03-consumer.md).
+Открой [запросы занятия](../kafka-week/lab/subscriptions.http). Выполни 1 и 2, затем дважды 3. Ожидай `201`, затем `409`. Запросом 4 подпиши Олега. Дважды выполни 5 — оба раза `204`. Теперь запрос 3 должен вернуть новый номер подписки. Запрос 6 с пустым именем даёт `400`.
+
+[Дальше — показать уведомление тем, кто ждал](03-consumer.md)

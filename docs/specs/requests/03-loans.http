@@ -1,0 +1,114 @@
+@base = http://localhost:8080
+@cardA = 003301
+@cardB = 003302
+
+### 1. Первая Аня (201)
+POST {{base}}/api/readers
+Content-Type: application/json
+
+{"cardNumber":"{{cardA}}","name":"Аня"}
+
+> {% if (response.status === 201) client.global.set("readerA", response.body.id); %}
+
+### 2. Вторая Аня с таким же именем (201)
+POST {{base}}/api/readers
+Content-Type: application/json
+
+{"cardNumber":"{{cardB}}","name":"Аня"}
+
+> {% if (response.status === 201) client.global.set("readerB", response.body.id); %}
+
+### 3. Один экземпляр «Дюны» (201)
+POST {{base}}/api/books
+Content-Type: application/json
+
+{"title":"Дюна","copies":1}
+
+> {% client.global.set("dune", response.body.id); %}
+
+### 4. Переданы одновременно имя и номер читателя (400)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{dune}},"readerId":{{readerA}},"borrower":"Аня"}
+
+### 5. Неизвестный читатель (404)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{dune}},"readerId":9000000000000000000}
+
+### 6. Первая Аня забирает книгу (200)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{dune}},"readerId":{{readerA}}}
+
+> {% client.global.set("loanA", response.body.id); %}
+
+### 7. Второй Ане уже нечего выдать (409)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{dune}},"readerId":{{readerB}}}
+
+### 8. У второй Ани история пока пуста (200)
+GET {{base}}/api/loans?readerId={{readerB}}
+
+### 9. Нельзя удалить читателя с книгой на руках (409)
+DELETE {{base}}/api/readers/{{readerA}}
+
+### 10. Уточнить имя в первой карточке (200)
+PUT {{base}}/api/readers/{{readerA}}
+Content-Type: application/json
+
+{"cardNumber":"{{cardA}}","name":"Аня Петрова"}
+
+### 11. Найти выдачу по прежнему id. Имя в момент выдачи — Аня (200)
+GET {{base}}/api/loans?readerId={{readerA}}
+
+### 12. Первый возврат (200)
+POST {{base}}/api/loans/{{loanA}}/return
+
+### 13. Повторный клик (200)
+POST {{base}}/api/loans/{{loanA}}/return
+
+### 14. Остаток 1 (200)
+GET {{base}}/api/books/{{dune}}
+
+### 15. После возврата история всё ещё защищает карточку (409)
+DELETE {{base}}/api/readers/{{readerA}}
+
+### 16. Теперь вторую Аню можно обслужить (200)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{dune}},"readerId":{{readerB}}}
+
+> {% client.global.set("loanB", response.body.id); %}
+
+### 17. У первой Ани только её закрытая выдача (200)
+GET {{base}}/api/loans?readerId={{readerA}}
+
+### 18. У второй Ани только её открытая выдача (200)
+GET {{base}}/api/loans?readerId={{readerB}}
+
+### 19. Вторая Аня возвращает книгу (200)
+POST {{base}}/api/loans/{{loanB}}/return
+
+### 20. Старый способ выдачи по имени (200)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{dune}},"borrower":"Аня"}
+
+> {% client.global.set("legacyLoan", response.body.id); %}
+
+### 21. Выдача по имени есть в общем списке (200)
+GET {{base}}/api/loans/open
+
+### 22. В первой карточке по-прежнему одна выдача (200)
+GET {{base}}/api/loans?readerId={{readerA}}
+
+### 23. Старую выдачу можно закрыть (200)
+POST {{base}}/api/loans/{{legacyLoan}}/return

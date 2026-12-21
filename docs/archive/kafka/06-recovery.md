@@ -23,16 +23,16 @@ flowchart TD
 
 ## Где работать
 
-**6.1. Сохрани сведения об ошибке.** Подготовь сообщение о том, что пришло от полки и почему второе приложение не смогло это прочитать. Отправь его через Kafka в отдельный канал `bookshelf.loans.dlt.v1`. [InvalidEventPublisher](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/InvalidEventPublisher.java) · [Поля записи](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/RejectedRecord.java)
+**6.1. Сохрани сведения об ошибке.** Подготовь сообщение о том, что пришло от полки и почему второе приложение не смогло это прочитать. Отправь его через Kafka в отдельный канал `bookshelf.loans.dlt.v1`. [InvalidEventPublisher](../../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/InvalidEventPublisher.java) · [Поля записи](../../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/RejectedRecord.java)
 
-**6.2. Реши, когда стоит повторить.** Если не удалось прочитать сообщение, передай его в предыдущий метод. Если не удалось записать уведомление в базу, повтори попытку с паузой. [LoanEventListener](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventListener.java) · [Настройка повторов](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/KafkaProcessingConfiguration.java)
+**6.2. Реши, когда стоит повторить.** Если не удалось прочитать сообщение, передай его в предыдущий метод. Если не удалось записать уведомление в базу, повтори попытку с паузой. [LoanEventListener](../../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventListener.java) · [Настройка повторов](../../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/KafkaProcessingConfiguration.java)
 
-**6.3. Разреши новые подробности.** Допустим, полка начала присылать ещё и номер зала. Если все знакомые поля на месте, читателю по-прежнему нужно сообщить о книге. [LoanEvent](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEvent.java)
+**6.3. Разреши новые подробности.** Допустим, полка начала присылать ещё и номер зала. Если все знакомые поля на месте, читателю по-прежнему нужно сообщить о книге. [LoanEvent](../../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEvent.java)
 
 <details>
 <summary>Что сохранить и как понять, что передача удалась</summary>
 
-В `RejectedRecord` запиши название исходного канала, номер его части и место записи внутри неё. Эти значения берутся из `record.topic()`, `record.partition()` и `record.offset()`. Вместе они дают точный адрес исходного сообщения. Добавь `key()`, `value()` и причину ошибки. Сохрани прежний ключ при отправке. Вспомни, как ты ждал подтверждения в [LoanEventSender](../../src/main/java/dev/bookshelf/outbox/LoanEventSender.java). Запиши в консоль, какая выдача отложена и почему, когда Kafka подтвердила получение.
+В `RejectedRecord` запиши название исходного канала, номер его части и место записи внутри неё. Эти значения берутся из `record.topic()`, `record.partition()` и `record.offset()`. Вместе они дают точный адрес исходного сообщения. Добавь `key()`, `value()` и причину ошибки. Сохрани прежний ключ при отправке. Вспомни, как ты ждал подтверждения в [LoanEventSender](../../../src/main/java/dev/bookshelf/outbox/LoanEventSender.java). Запиши в консоль, какая выдача отложена и почему, когда Kafka подтвердила получение.
 
 В `onMessage` перехватывай `InvalidLoanEventException` только при чтении сообщения через `decode`. Если публикация ошибки не удалась, дай исключению выйти из метода. Так запись можно будет обработать ещё раз.
 
@@ -45,13 +45,13 @@ flowchart TD
 
 Передай обработчику `FixedBackOff` из `org.springframework.util.backoff`. Для занятия пауза равна `1000` миллисекунд, число повторов — `FixedBackOff.UNLIMITED_ATTEMPTS`. Пока ошибка повторяется, следующие записи могут ждать. Именно поэтому запись с плохими данными важно отложить отдельно.
 
-Для новых полей в DTO можно явно разрешить `@JsonIgnoreProperties(ignoreUnknown = true)`. Проверку обязательных полей выполняет твой [декодер](../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventDecoder.java).
+Для новых полей в DTO можно явно разрешить `@JsonIgnoreProperties(ignoreUnknown = true)`. Проверку обязательных полей выполняет твой [декодер](../../../shelf-notify/src/main/java/dev/bookshelf/notify/messaging/LoanEventDecoder.java).
 
 </details>
 
 ## Как проверить на возврате книги
 
-1. Оформи выдачу и подписку через шаги 1–5 [общего сценария](../kafka-week/scenario.http). Перед возвратом поставь точку останова в `LoanEventSender.send` на строке, где уже готов текст сообщения.
+1. Оформи выдачу и подписку через шаги 1–5 [общего сценария](requests/scenario.http). Перед возвратом поставь точку останова в `LoanEventSender.send` на строке, где уже готов текст сообщения.
 2. Запусти **Bookshelf Publisher** через **Debug** и выполни возврат. В отладчике IDEA у строки с готовым JSON выбери **Set Value** и для этого единственного возврата замени название поля `bookId` на `bookNumber`. Продолжи выполнение. Это имитирует изменение формата на полке.
 3. В **Shelf Notify** найди номер этой выдачи и объяснение ошибки. Запись должна попасть в отдельный канал. У Иры для этой выдачи уведомления нет.
 4. Убери точку останова и пройди сценарий заново с новой книгой. Следующий возврат читается правильно. У Иры появляется уведомление по новой выдаче.

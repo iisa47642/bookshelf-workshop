@@ -1,0 +1,111 @@
+@base = http://localhost:8080
+
+### 1. «Хоббит» (201)
+POST {{base}}/api/books
+Content-Type: application/json
+
+{"title":"Хоббит","copies":1}
+
+> {% client.global.set("recHobbit", response.body.id); %}
+
+### 2. «Дюна» (201)
+POST {{base}}/api/books
+Content-Type: application/json
+
+{"title":"Дюна","copies":1}
+
+> {% client.global.set("recDune", response.body.id); %}
+
+### 3. «Солярис» останется без оценок (201)
+POST {{base}}/api/books
+Content-Type: application/json
+
+{"title":"Солярис","copies":1}
+
+### 4. Аня берёт «Хоббита» (200)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{recHobbit}},"borrower":"Аня"}
+
+> {% client.global.set("recFirst", response.body.id); %}
+
+### 5. Аня возвращает книгу (200)
+POST {{base}}/api/loans/{{recFirst}}/return
+
+### 6. Первая оценка «Хоббита» — 5 (201)
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"loanId":{{recFirst}},"rating":5,"text":"Перечитаю ещё раз"}
+
+### 7. Лена берёт «Хоббита» (200)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{recHobbit}},"borrower":"Лена"}
+
+> {% client.global.set("recSecond", response.body.id); %}
+
+### 8. Лена возвращает книгу (200)
+POST {{base}}/api/loans/{{recSecond}}/return
+
+### 9. Вторая оценка «Хоббита» — 3 (201)
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"loanId":{{recSecond}},"rating":3,"text":"Начало затянуто"}
+
+> {% client.global.set("recRating", response.body.id); %}
+
+### 10. Ира берёт «Дюну» (200)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{recDune}},"borrower":"Ира"}
+
+> {% client.global.set("recThird", response.body.id); %}
+
+### 11. Ира возвращает «Дюну» (200)
+POST {{base}}/api/loans/{{recThird}}/return
+
+### 12. Оценка «Дюны» — 4 (201)
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"loanId":{{recThird}},"rating":4,"text":"Понравился мир книги"}
+
+### 13. При равной оценке «Хоббит» выше «Дюны». «Соляриса» нет (200)
+GET {{base}}/api/books/recommendations
+
+### 14. Олег забирает последнего «Хоббита» (200)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{recHobbit}},"borrower":"Олег"}
+
+> {% client.global.set("recLast", response.body.id); %}
+
+### 15. «Хоббит» пропал из списка (200)
+GET {{base}}/api/books/recommendations
+
+### 16. Олег возвращает книгу (200)
+POST {{base}}/api/loans/{{recLast}}/return
+
+### 17. «Хоббит» снова доступен, у него две оценки (200)
+GET {{base}}/api/books/recommendations
+
+### 18. Лена исправляет свою оценку с 3 до 4 (200)
+PUT {{base}}/api/reviews/{{recRating}}
+Content-Type: application/json
+
+{"rating":4,"text":"Финал всё изменил"}
+
+### 19. Средняя оценка «Хоббита» — 4,50, отзывов 2 (200)
+GET {{base}}/api/books/recommendations
+
+### 20. Лена удаляет свой отзыв (204)
+DELETE {{base}}/api/reviews/{{recRating}}
+
+### 21. У «Хоббита» осталась одна оценка — 5 (200)
+GET {{base}}/api/books/recommendations

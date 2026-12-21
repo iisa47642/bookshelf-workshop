@@ -24,11 +24,11 @@ flowchart TD
 
 ## Где работать
 
-**4.1. Добавь список ожидающих сообщений.** В базе полки создай таблицу `outbox_events`. Название `outbox` означает «исходящие». По пустому времени отправки программа узнает, что сообщение ещё нужно передать. [Таблица](../../src/main/resources/db/changelog/scripts/003-outbox.sql) · [Список изменений базы](../../src/main/resources/db/changelog/master.yaml)
+**4.1. Добавь список ожидающих сообщений.** В базе полки создай таблицу `outbox_events`. Название `outbox` означает «исходящие». По пустому времени отправки программа узнает, что сообщение ещё нужно передать. [Таблица](../../../src/main/resources/db/changelog/scripts/003-outbox.sql) · [Список изменений базы](../../../src/main/resources/db/changelog/master.yaml)
 
-**4.2. Научись добавлять туда возврат.** Опиши обычный класс для строки таблицы и добавь сохранение через Spring Data JDBC. [OutboxEvent](../../src/main/java/dev/bookshelf/outbox/OutboxEvent.java) · [OutboxRepository.append](../../src/main/java/dev/bookshelf/outbox/OutboxRepository.java)
+**4.2. Научись добавлять туда возврат.** Опиши обычный класс для строки таблицы и добавь сохранение через Spring Data JDBC. [OutboxEvent](../../../src/main/java/dev/bookshelf/outbox/OutboxEvent.java) · [OutboxRepository.append](../../../src/main/java/dev/bookshelf/outbox/OutboxRepository.java)
 
-**4.3. Измени место отправки.** В методе `giveBack` ты уже проверяешь, что книгу вернули впервые. Там, где раньше вызывал `send`, теперь сохрани те же сведения в таблице. Замени зависимость отправителя на репозиторий. Свяжи все три изменения одной транзакцией. Отправитель понадобится в задании 5. [LoanService.giveBack](../../src/main/java/dev/bookshelf/loan/LoanService.java)
+**4.3. Измени место отправки.** В методе `giveBack` ты уже проверяешь, что книгу вернули впервые. Там, где раньше вызывал `send`, теперь сохрани те же сведения в таблице. Замени зависимость отправителя на репозиторий. Свяжи все три изменения одной транзакцией. Отправитель понадобится в задании 5. [LoanService.giveBack](../../../src/main/java/dev/bookshelf/loan/LoanService.java)
 
 <details>
 <summary>Какие поля нужны и почему время указано два раза</summary>
@@ -44,7 +44,7 @@ flowchart TD
 | `occurred_at timestamptz not null` | Когда Аня вернула книгу |
 | `sent_at timestamptz` | Когда Kafka подтвердила получение. Сначала `NULL`. |
 
-Уникальность пары `type, loan_id` защищает от повторной записи одного возврата. В таблице и классе `OutboxEvent` шесть полей. В сообщении [LoanEvent](../../src/main/java/dev/bookshelf/outbox/LoanEvent.java) пять полей. Время отправки нужно только самой полке.
+Уникальность пары `type, loan_id` защищает от повторной записи одного возврата. В таблице и классе `OutboxEvent` шесть полей. В сообщении [LoanEvent](../../../src/main/java/dev/bookshelf/outbox/LoanEvent.java) пять полей. Время отправки нужно только самой полке.
 
 В `OutboxRepository` подключи `CrudRepository<OutboxEvent, UUID>`. Для `append` добавь SQL на вставку пяти значений. Номер события уже известен до вставки, поэтому здесь нужен явный INSERT. [Как указать собственный запрос](spring.md)
 
@@ -59,7 +59,7 @@ flowchart TD
 
 ## Как проверить
 
-1. Запусти **Bookshelf**. Пройди [выдачу и возврат](../kafka-week/lab/returns.http). Повтори запрос 3 и проверь запросом 4, что свободен ровно один экземпляр. Запиши номер выдачи из ответа 2.
+1. Запусти **Bookshelf**. Пройди [выдачу и возврат](requests/returns.http). Повтори запрос 3 и проверь запросом 4, что свободен ровно один экземпляр. Запиши номер выдачи из ответа 2.
 2. Перезапусти **Bookshelf**. В базе `bookshelf` открой таблицу `outbox_events`. Найди свою выдачу. Должна быть одна строка с заполненным `occurred_at` и пустым `sent_at`. [Как открыть данные в IDEA](manual.md)
 3. Сохрани номер `event_id`. На следующем занятии найдёшь его и в сообщении Kafka, и в ленте Иры.
 

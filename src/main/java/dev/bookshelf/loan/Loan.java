@@ -11,6 +11,7 @@ public class Loan{
     @Id
     private Long id;
     private Long bookId;
+    // TODO CRUD-3. Добавь поле readerId, параметр конструктора и геттер для него.
     @Column(value = "borrower_name")
     private String borrower;
     private LocalDate borrowedOn;

@@ -1,0 +1,58 @@
+@base = http://localhost:8080
+@firstCard = 001205
+@secondCard = 001206
+
+### 1. Билет первой Ани (201)
+POST {{base}}/api/readers
+Content-Type: application/json
+
+{"cardNumber":"{{firstCard}}","name":"Аня"}
+
+> {% if (response.status === 201) client.global.set("firstReader", response.body.id); %}
+
+### 2. Вторая Аня с другим номером билета (201)
+POST {{base}}/api/readers
+Content-Type: application/json
+
+{"cardNumber":"{{secondCard}}","name":"Аня"}
+
+> {% if (response.status === 201) client.global.set("secondReader", response.body.id); %}
+
+### 3. Чужой номер уже занят (409)
+POST {{base}}/api/readers
+Content-Type: application/json
+
+{"cardNumber":"{{firstCard}}","name":"Миша"}
+
+### 4. Список по возрастанию id (200)
+GET {{base}}/api/readers
+
+### 5. Исправить имя первой Ани и сохранить её билет (200)
+PUT {{base}}/api/readers/{{firstReader}}
+Content-Type: application/json
+
+{"cardNumber":"{{firstCard}}","name":"  Аня Петрова  "}
+
+### 6. Попробовать присвоить ей билет второй Ани (409)
+PUT {{base}}/api/readers/{{firstReader}}
+Content-Type: application/json
+
+{"cardNumber":"{{secondCard}}","name":"Аня Петрова"}
+
+### 7. Номер из пяти цифр (400)
+PUT {{base}}/api/readers/{{firstReader}}
+Content-Type: application/json
+
+{"cardNumber":"12345","name":"Аня Петрова"}
+
+### 8. Первая карточка — Аня Петрова и её прежний билет (200)
+GET {{base}}/api/readers/{{firstReader}}
+
+### 9. Вторая карточка — Аня (200)
+GET {{base}}/api/readers/{{secondReader}}
+
+### 10. Удалить вторую карточку (204)
+DELETE {{base}}/api/readers/{{secondReader}}
+
+### 11. Карточка больше не находится (404)
+GET {{base}}/api/readers/{{secondReader}}

@@ -15,6 +15,7 @@ public class LoanController {
         this.loanService = loanService;
     }
 
+    // TODO CRUD-3. Научи этот же адрес принимать выдачу по билету.
     @PostMapping()
     public Loan borrow(@RequestBody BorrowBookRequest request) {
         return loanService.borrow(request.bookId(), request.borrower());
@@ -23,6 +24,10 @@ public class LoanController {
     @GetMapping("/open")
     public List<Loan> openLoans() {
         return loanService.openLoans();
+    }
+
+    public List<Loan> byReader(long readerId) {
+        throw new UnsupportedOperationException("TODO CRUD-3 · byReader");
     }
 
     @PostMapping("/{loanId}/return")

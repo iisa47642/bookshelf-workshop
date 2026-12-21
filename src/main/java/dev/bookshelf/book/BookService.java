@@ -29,6 +29,19 @@ public class BookService{
         return bookRepository.findBookById(id);
     }
 
+    public Book rename(long id, String title) {
+        throw new UnsupportedOperationException("TODO CRUD-1 · rename");
+    }
+
+    public void delete(long id) {
+        throw new UnsupportedOperationException("TODO CRUD-1 · delete");
+    }
+
+    public List<BookRecommendation> recommendations() {
+        throw new UnsupportedOperationException("TODO CRUD-5 · recommendations");
+    }
+
+    // TODO CRUD-3. Проверь, удалось ли занять свободный экземпляр.
     public void decreaseCopies(Long id){
         bookRepository.decreaseCopies(id);
     }

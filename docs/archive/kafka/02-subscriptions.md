@@ -31,24 +31,24 @@ flowchart LR
 {"id":15,"readerCode":"ira","bookId":7,"status":"ACTIVE"}
 ```
 
-`7` — номер книги. `15` — номер просьбы Иры. Поэтому для отмены используется `DELETE /api/subscriptions/15`. В [запросах занятия](../kafka-week/lab/subscriptions.http) IDEA сама подставит номера, которые выдал твой проект.
+`7` — номер книги. `15` — номер просьбы Иры. Поэтому для отмены используется `DELETE /api/subscriptions/15`. В [запросах занятия](requests/subscriptions.http) IDEA сама подставит номера, которые выдал твой проект.
 
 ## Где работать
 
 Выполняй шаги в `shelf-notify`. На этом занятии ты повторишь путь, который уже проходил с каталогом книг.
 
-**2.1. Сохрани просьбу.** Создай таблицу `subscriptions`. Для каждой просьбы нужны номер, имя читателя, номер книги, время подписки и состояние. Время нужно, чтобы позже отличить тех, кто ждал книгу в момент возврата. [Файл таблицы](../../shelf-notify/src/main/resources/db/changelog/001-subscriptions.sql) · [Список изменений базы](../../shelf-notify/src/main/resources/db/changelog/master.yaml)
+**2.1. Сохрани просьбу.** Создай таблицу `subscriptions`. Для каждой просьбы нужны номер, имя читателя, номер книги, время подписки и состояние. Время нужно, чтобы позже отличить тех, кто ждал книгу в момент возврата. [Файл таблицы](../../../shelf-notify/src/main/resources/db/changelog/001-subscriptions.sql) · [Список изменений базы](../../../shelf-notify/src/main/resources/db/changelog/master.yaml)
 
-**2.2. Научи программу читать и менять подписку.** Опиши обычный класс `Subscription`. Через репозиторий добавляй новую просьбу и отменяй только ту, которая ещё активна. [Subscription](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/Subscription.java) · [SubscriptionRepository](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionRepository.java)
+**2.2. Научи программу читать и менять подписку.** Опиши обычный класс `Subscription`. Через репозиторий добавляй новую просьбу и отменяй только ту, которая ещё активна. [Subscription](../../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/Subscription.java) · [SubscriptionRepository](../../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionRepository.java)
 
-**2.3. Определи правила.** В `subscribe` убери пробелы по краям имени. В `cancel` различай три случая — просьба отменена, уведомление уже отправлено, такого номера нет. [SubscriptionService](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionService.java)
+**2.3. Определи правила.** В `subscribe` убери пробелы по краям имени. В `cancel` различай три случая — просьба отменена, уведомление уже отправлено, такого номера нет. [SubscriptionService](../../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionService.java)
 
-**2.4. Прими запросы читателей.** Добавь создание и отмену в контроллер. Сам свяжи его с сервисом, а сервис — с репозиторием. [SubscriptionController](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionController.java) · [Поля запроса](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/CreateSubscriptionRequest.java)
+**2.4. Прими запросы читателей.** Добавь создание и отмену в контроллер. Сам свяжи его с сервисом, а сервис — с репозиторием. [SubscriptionController](../../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionController.java) · [Поля запроса](../../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/CreateSubscriptionRequest.java)
 
 <details>
 <summary>Подсказка к 2.1 и 2.2 · как описать таблицу и защититься от двойного нажатия</summary>
 
-Добавь в начало SQL после заголовка строку `--changeset workshop:001-subscriptions`. Когда SQL будет готов, подключи файл в `master.yaml` через `include`. Пример отступов есть в [полке](../../src/main/resources/db/changelog/master.yaml). Файл подписок лежит рядом с master.
+Добавь в начало SQL после заголовка строку `--changeset workshop:001-subscriptions`. Когда SQL будет готов, подключи файл в `master.yaml` через `include`. Пример отступов есть в [полке](../../../src/main/resources/db/changelog/master.yaml). Файл подписок лежит рядом с master.
 
 | Поле таблицы | Поле класса |
 | --- | --- |
@@ -67,7 +67,7 @@ flowchart LR
 <details>
 <summary>Подсказка к 2.3 и 2.4 · как связать сервис и контроллер</summary>
 
-Сервис получает репозиторий через конструктор. Для создания преобразуй сохранённую запись в [SubscriptionView](../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionView.java). Пустой результат создания означает повтор. Для отмены сначала вызови `cancelActive`. Если изменилось 0 строк, вызови `findById` и посмотри, почему. Повтор отмены тоже даёт `DONE`, уже сработавшая просьба — `ALREADY_NOTIFIED`, неизвестный номер — `NOT_FOUND`. Объедини действия каждого метода в его транзакции.
+Сервис получает репозиторий через конструктор. Для создания преобразуй сохранённую запись в [SubscriptionView](../../../shelf-notify/src/main/java/dev/bookshelf/notify/subscription/SubscriptionView.java). Пустой результат создания означает повтор. Для отмены сначала вызови `cancelActive`. Если изменилось 0 строк, вызови `findById` и посмотри, почему. Повтор отмены тоже даёт `DONE`, уже сработавшая просьба — `ALREADY_NOTIFIED`, неизвестный номер — `NOT_FOUND`. Объедини действия каждого метода в его транзакции.
 
 Контроллер отвечает за путь, проверку тела запроса и код ответа. Неизвестный номер при отмене даёт `404`, отмена уже доставленного уведомления — `409`. Для проверки имени и номера вспомни `@Valid` и ограничения из `jakarta.validation.constraints`. [Памятка по Spring](spring.md)
 
@@ -75,6 +75,6 @@ flowchart LR
 
 ## Как проверить
 
-Открой [запросы занятия](../kafka-week/lab/subscriptions.http). Выполни 1 и 2, затем дважды 3. Ожидай `201`, затем `409`. Запросом 4 подпиши Олега. Дважды выполни 5 — оба раза `204`. Теперь запрос 3 должен вернуть новый номер подписки. Запрос 6 с пустым именем даёт `400`.
+Открой [запросы занятия](requests/subscriptions.http). Выполни 1 и 2, затем дважды 3. Ожидай `201`, затем `409`. Запросом 4 подпиши Олега. Дважды выполни 5 — оба раза `204`. Теперь запрос 3 должен вернуть новый номер подписки. Запрос 6 с пустым именем даёт `400`.
 
 [Дальше — показать уведомление тем, кто ждал](03-consumer.md)

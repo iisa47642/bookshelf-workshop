@@ -31,4 +31,16 @@ public class BookController {
     public Book get(@PathVariable long id) {
         return bookService.get(id);
     }
+
+    public Book rename(long id, RenameBookRequest request) {
+        throw new UnsupportedOperationException("TODO CRUD-1 · rename");
+    }
+
+    public void delete(long id) {
+        throw new UnsupportedOperationException("TODO CRUD-1 · delete");
+    }
+
+    public List<BookRecommendation> recommendations() {
+        throw new UnsupportedOperationException("TODO CRUD-5 · recommendations");
+    }
 }

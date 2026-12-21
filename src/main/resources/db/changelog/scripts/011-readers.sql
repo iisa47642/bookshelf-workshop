@@ -1,0 +1,2 @@
+--liquibase formatted sql
+-- TODO CRUD-2. Создай таблицу readers. Один номер билета принадлежит одному читателю.

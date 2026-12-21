@@ -34,8 +34,15 @@ public class LoanService {
         return loanRepository.findOpen();
     }
 
-    // TODO 1.3. После первого возврата передай сведения о книге и выдаче отправителю.
-    // TODO 4.3. Перенеси отправку в фоновую задачу. Здесь сохраняй возврат и событие вместе.
+    public Loan borrowForReader(long bookId, long readerId) {
+        throw new UnsupportedOperationException("TODO CRUD-3 · borrowForReader");
+    }
+
+    public List<Loan> byReader(long readerId) {
+        throw new UnsupportedOperationException("TODO CRUD-3 · byReader");
+    }
+
+    // TODO CRUD-3. При повторном возврате остаток увеличивается только один раз.
     public void giveBack(Long loanId) {
         loanRepository.giveBack(loanId, LocalDate.now());
         Long bookId = loanRepository.getBookId(loanId);

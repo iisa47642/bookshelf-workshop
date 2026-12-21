@@ -1,0 +1,73 @@
+@base = http://localhost:8080
+
+### 1. Добавить «Хоббита» (201)
+POST {{base}}/api/books
+Content-Type: application/json
+
+{"title":"Хоббит","copies":1}
+
+> {% client.global.set("reviewBook", response.body.id); %}
+
+### 2. Выдать книгу Ане (200)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{reviewBook}},"borrower":"Аня"}
+
+> {% client.global.set("reviewLoan", response.body.id); %}
+
+### 3. Книга ещё на руках (409)
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"loanId":{{reviewLoan}},"rating":4,"text":"Пока читаю"}
+
+### 4. Вернуть книгу (200)
+POST {{base}}/api/loans/{{reviewLoan}}/return
+
+### 5. Добавить отзыв (201)
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"loanId":{{reviewLoan}},"rating":4,"text":"Понравилась дорога к горе"}
+
+> {% if (response.status === 201) client.global.set("reviewId", response.body.id); %}
+
+### 6. Ещё один отзыв об этой же выдаче (409)
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"loanId":{{reviewLoan}},"rating":5,"text":"Очень понравилось"}
+
+### 7. Исправить прежнюю оценку на 5 (200)
+PUT {{base}}/api/reviews/{{reviewId}}
+Content-Type: application/json
+
+{"rating":5,"text":"Перечитала финал и меняю оценку"}
+
+### 8. Оценка вне допустимого диапазона (400)
+PUT {{base}}/api/reviews/{{reviewId}}
+Content-Type: application/json
+
+{"rating":6,"text":"Хочу поставить шесть"}
+
+### 9. Прочитать исходный номер выдачи и оценку 5 (200)
+GET {{base}}/api/reviews/{{reviewId}}
+
+### 10. В списке один отзыв (200)
+GET {{base}}/api/reviews?bookId={{reviewBook}}
+
+### 11. Удалить отзыв (204)
+DELETE {{base}}/api/reviews/{{reviewId}}
+
+### 12. Отзыв по старому id уже не находится (404)
+GET {{base}}/api/reviews/{{reviewId}}
+
+### 13. Книга существует, список отзывов пуст (200)
+GET {{base}}/api/reviews?bookId={{reviewBook}}
+
+### 14. Снова написать отзыв после удаления (201)
+POST {{base}}/api/reviews
+Content-Type: application/json
+
+{"loanId":{{reviewLoan}},"rating":4,"text":"Хорошая история"}

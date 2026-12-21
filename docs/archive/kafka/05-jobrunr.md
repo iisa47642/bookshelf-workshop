@@ -23,11 +23,11 @@ flowchart TD
 
 ## Где работать
 
-**5.1. Найди ожидающие возвраты.** Добавь в репозиторий два метода по комментариям. Первый читает до 20 самых ранних неотправленных возвратов, второй отмечает отправленным одно конкретное сообщение. [OutboxRepository](../../src/main/java/dev/bookshelf/outbox/OutboxRepository.java)
+**5.1. Найди ожидающие возвраты.** Добавь в репозиторий два метода по комментариям. Первый читает до 20 самых ранних неотправленных возвратов, второй отмечает отправленным одно конкретное сообщение. [OutboxRepository](../../../src/main/java/dev/bookshelf/outbox/OutboxRepository.java)
 
-**5.2. Передай их в Kafka.** Для каждой строки собери сообщение из уже сохранённых полей. Вызови свой отправитель из задания 1. Только после успешного ответа отметь запись. [OutboxPublisher.publishBatch](../../src/main/java/dev/bookshelf/outbox/OutboxPublisher.java) · [LoanEventSender.send](../../src/main/java/dev/bookshelf/outbox/LoanEventSender.java)
+**5.2. Передай их в Kafka.** Для каждой строки собери сообщение из уже сохранённых полей. Вызови свой отправитель из задания 1. Только после успешного ответа отметь запись. [OutboxPublisher.publishBatch](../../../src/main/java/dev/bookshelf/outbox/OutboxPublisher.java) · [LoanEventSender.send](../../../src/main/java/dev/bookshelf/outbox/LoanEventSender.java)
 
-**5.3. Настрой запуск раз в минуту.** За расписание отвечает JobRunr. Это библиотека, которая вызывает твой метод в заданное время, пока программа работает. Поручи этому методу запуск одной проверки. [OutboxPublishJob.publishPending](../../src/main/java/dev/bookshelf/jobs/OutboxPublishJob.java)
+**5.3. Настрой запуск раз в минуту.** За расписание отвечает JobRunr. Это библиотека, которая вызывает твой метод в заданное время, пока программа работает. Поручи этому методу запуск одной проверки. [OutboxPublishJob.publishPending](../../../src/main/java/dev/bookshelf/jobs/OutboxPublishJob.java)
 
 <details>
 <summary>Как выбрать строки и отметить отправленную</summary>
@@ -50,7 +50,7 @@ flowchart TD
 <details>
 <summary>Как JobRunr узнает о методе</summary>
 
-У полки есть два способа запуска. Обычный **Bookshelf** нужен на первых этапах. **Bookshelf Publisher** запускает это же приложение с включённым расписанием. [Настройки](../../src/main/resources/application-publisher.properties)
+У полки есть два способа запуска. Обычный **Bookshelf** нужен на первых этапах. **Bookshelf Publisher** запускает это же приложение с включённым расписанием. [Настройки](../../../src/main/resources/application-publisher.properties)
 
 Сделай `OutboxPublishJob` компонентом Spring и ограничь его профилем `publisher` через `@Profile`. Через конструктор передай `OutboxPublisher`. Метод `publishPending` должен вызвать `publishBatch`.
 
@@ -61,7 +61,7 @@ flowchart TD
 ## Как проверить
 
 1. Останови **Bookshelf** и вместо него запусти **Bookshelf Publisher**. Оставь работать **Shelf Notify**. После ближайшего запуска задачи найди у возврата из задания 4 заполненное время отправки. Сравни номер события с записью в консоли второй программы.
-2. В [общем сценарии](../kafka-week/scenario.http) выполни запросы 1–5. Аня взяла книгу, Ира её ждёт, Олег отменил просьбу.
+2. В [общем сценарии](requests/scenario.http) выполни запросы 1–5. Аня взяла книгу, Ира её ждёт, Олег отменил просьбу.
 3. Останови **Shelf Notify** кнопкой **Stop**. Выполни запрос 6 «Аня возвращает книгу». До повторного запуска второй программы дождись, пока полка поставит время отправки. Книга уже свободна.
 4. Снова запусти **Shelf Notify**. Запросами 7 и 8 проверь, что уведомление о новой выдаче есть только у Иры. Повтори возврат. Запрос 9 показывает один свободный экземпляр.
 

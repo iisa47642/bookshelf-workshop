@@ -5,4 +5,4 @@ databaseChangeLog:
   - include:
       file: scripts/002-loans.sql
       relativeToChangelogFile: true
-# TODO 4.1. Когда scripts/003-outbox.sql заполнен, добавь include по образцу выше.
+# CRUD. Подключай подготовленные файлы 010–013 по одному после заполнения SQL.

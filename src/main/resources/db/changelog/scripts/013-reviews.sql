@@ -1,0 +1,2 @@
+--liquibase formatted sql
+-- TODO CRUD-4. Создай таблицу reviews с одной оценкой от 1 до 5 на одну выдачу.

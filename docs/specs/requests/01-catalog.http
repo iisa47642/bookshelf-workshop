@@ -1,0 +1,64 @@
+@base = http://localhost:8080
+
+### 1. Создать книгу с опечаткой (201)
+POST {{base}}/api/books
+Content-Type: application/json
+
+{"title":"Хобит","copies":1}
+
+> {% client.global.set("catalogBook", response.body.id); %}
+
+### 2. Завести случайную вторую карточку (201)
+POST {{base}}/api/books
+Content-Type: application/json
+
+{"title":"Хоббит","copies":1}
+
+> {% client.global.set("catalogDuplicate", response.body.id); %}
+
+### 3. Аня взяла единственный экземпляр из первой карточки (200)
+POST {{base}}/api/loans
+Content-Type: application/json
+
+{"bookId":{{catalogBook}},"borrower":"Аня"}
+
+> {% client.global.set("catalogLoan", response.body.id); %}
+
+### 4. Исправить опечатку. Название «Хоббит», остаток 0 (200)
+PATCH {{base}}/api/books/{{catalogBook}}
+Content-Type: application/json
+
+{"title":"  Хоббит  "}
+
+### 5. Название из пробелов (400)
+PATCH {{base}}/api/books/{{catalogBook}}
+Content-Type: application/json
+
+{"title":"   "}
+
+### 6. Удалить лишнюю карточку (204)
+DELETE {{base}}/api/books/{{catalogDuplicate}}
+
+### 7. Убедиться, что её больше нет (404)
+GET {{base}}/api/books/{{catalogDuplicate}}
+
+### 8. Попробовать исправить уже удалённую карточку (404)
+PATCH {{base}}/api/books/{{catalogDuplicate}}
+Content-Type: application/json
+
+{"title":"Хоббит"}
+
+### 9. Удалить книгу, которую читает Аня (409)
+DELETE {{base}}/api/books/{{catalogBook}}
+
+### 10. Убедиться, что выдача Ани по-прежнему открыта (200)
+GET {{base}}/api/loans/open
+
+### 11. Аня возвращает книгу (200)
+POST {{base}}/api/loans/{{catalogLoan}}/return
+
+### 12. У книги есть история, удаление запрещено (409)
+DELETE {{base}}/api/books/{{catalogBook}}
+
+### 13. Первая карточка на месте. Название «Хоббит», остаток 1 (200)
+GET {{base}}/api/books/{{catalogBook}}

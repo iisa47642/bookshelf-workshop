@@ -35,7 +35,7 @@ sequenceDiagram
 
 Чтобы показать ленту, контроллеру нужен объект, умеющий её получить. Укажи это явно в классе. Объяви закрытое поле типа `NotificationService`, сделай его `final`, прими объект этого типа в конструкторе и сохрани ссылку. Для единственного конструктора достаточно его параметров. Когда Spring создаст контроллер, он найдёт бин указанного типа и передаст его в конструктор. Так же свяжи сервис с репозиторием.
 
-Поставь точку останова в конструкторе и перезапусти приложение. Объект сервиса появится ещё до первого GET. Затем открой страницу два раза. Вызовется метод контроллера, а обычные бины с областью singleton Spring создаёт при запуске один раз на контекст. Собранные тобой примеры уже есть в полке. [BookController](../../src/main/java/dev/bookshelf/book/BookController.java) · [BookService](../../src/main/java/dev/bookshelf/book/BookService.java)
+Поставь точку останова в конструкторе и перезапусти приложение. Объект сервиса появится ещё до первого GET. Затем открой страницу два раза. Вызовется метод контроллера, а обычные бины с областью singleton Spring создаёт при запуске один раз на контекст. Собранные тобой примеры уже есть в полке. [BookController](../../../src/main/java/dev/bookshelf/book/BookController.java) · [BookService](../../../src/main/java/dev/bookshelf/book/BookService.java)
 
 </details>
 
@@ -61,9 +61,9 @@ sequenceDiagram
 <details>
 <summary>Как читать и менять записи через Spring Data JDBC?</summary>
 
-В [вашем BookRepository](../../src/main/java/dev/bookshelf/book/BookRepository.java) два типа в `CrudRepository<Book, Long>` означают «работаю с Book» и «тип ключа книги — Long». По интерфейсу Spring Data создаст бин, который умеет выполнять `save`, `findById` и другие операции. Для собственной сущности выбери соответствующую пару. Отдельно писать реализацию интерфейса или объявлять на нём `@Repository` не требуется.
+В [вашем BookRepository](../../../src/main/java/dev/bookshelf/book/BookRepository.java) два типа в `CrudRepository<Book, Long>` означают «работаю с Book» и «тип ключа книги — Long». По интерфейсу Spring Data создаст бин, который умеет выполнять `save`, `findById` и другие операции. Для собственной сущности выбери соответствующую пару. Отдельно писать реализацию интерфейса или объявлять на нём `@Repository` не требуется.
 
-- `@Table` связывает обычный Java-класс с таблицей, `@Id` указывает ключ. Имена вроде `bookId` по соглашению соответствуют `book_id`. Для отличающегося имени используют `@Column`, как в вашем [Loan](../../src/main/java/dev/bookshelf/loan/Loan.java).
+- `@Table` связывает обычный Java-класс с таблицей, `@Id` указывает ключ. Имена вроде `bookId` по соглашению соответствуют `book_id`. Для отличающегося имени используют `@Column`, как в вашем [Loan](../../../src/main/java/dev/bookshelf/loan/Loan.java).
 - У одного конструктора сущности имена параметров должны совпадать с именами Java-полей. IDE умеет сгенерировать конструктор и геттеры через **Code → Generate**. В Spring Data JDBC используй `org.springframework.data.annotation.Id` и `org.springframework.data.relational.core.mapping.Table`.
 - Для собственного SQL используй `@Query` из `org.springframework.data.jdbc.repository.query`. Параметр `:readerCode` должен соответствовать аргументу Java. Можно написать `@Param("readerCode")` из `org.springframework.data.repository.query`. Значения связывает драйвер.
 - Выбери тип результата **до** написания запроса. Для одной строки или её отсутствия подходит `Optional<Subscription>`, для ленты — `List<NotificationView>`. Когда нужно только число изменённых строк, к `@Query` добавляют `@Modifying` из того же пакета и возвращают `int`. У PostgreSQL `INSERT … RETURNING` возвращает строку, поэтому в задании 2 используем вариант с чтением результата.

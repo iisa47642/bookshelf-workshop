@@ -11,8 +11,10 @@ import java.util.List;
 public interface BookRepository extends CrudRepository<Book, Long> {
     List<Book> findAllByOrderByIdAsc();
 
+    // TODO CRUD-1. Предусмотри отсутствие книги и безопасное изменение названия.
     Book findBookById(Long id);
 
+    // TODO CRUD-3. Уменьшай только положительный остаток и верни число изменённых строк.
     @Modifying
     @Query("UPDATE books SET available_copies = available_copies-1 WHERE id = :id")
     void decreaseCopies(Long id);
@@ -20,4 +22,6 @@ public interface BookRepository extends CrudRepository<Book, Long> {
     @Modifying
     @Query("UPDATE books SET available_copies = available_copies+1 WHERE id = :id")
     void increaseCopies(Long id);
+
+    // TODO CRUD-5. Добавь один запрос для списка рекомендаций.
 }

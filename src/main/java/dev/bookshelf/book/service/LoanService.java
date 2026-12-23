@@ -1,6 +1,7 @@
-package dev.bookshelf.loan;
+package dev.bookshelf.book.service;
 
-import dev.bookshelf.book.BookService;
+import dev.bookshelf.book.entity.Loan;
+import dev.bookshelf.book.repository.LoanRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

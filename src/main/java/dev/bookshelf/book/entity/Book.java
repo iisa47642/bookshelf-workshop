@@ -1,4 +1,4 @@
-package dev.bookshelf.book;
+package dev.bookshelf.book.entity;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;

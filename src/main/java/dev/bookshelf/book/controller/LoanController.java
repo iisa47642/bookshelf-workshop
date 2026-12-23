@@ -1,6 +1,8 @@
-package dev.bookshelf.loan;
+package dev.bookshelf.book.controller;
 
-import org.springframework.stereotype.Controller;
+import dev.bookshelf.book.dto.BorrowBookRequest;
+import dev.bookshelf.book.entity.Loan;
+import dev.bookshelf.book.service.LoanService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

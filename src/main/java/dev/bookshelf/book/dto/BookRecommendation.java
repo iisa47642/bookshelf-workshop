@@ -1,4 +1,4 @@
-package dev.bookshelf.book;
+package dev.bookshelf.book.dto;
 
 import java.math.BigDecimal;
 

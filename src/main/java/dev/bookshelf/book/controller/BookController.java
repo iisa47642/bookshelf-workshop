@@ -1,9 +1,13 @@
-package dev.bookshelf.book;
+package dev.bookshelf.book.controller;
 
+import dev.bookshelf.book.entity.Book;
+import dev.bookshelf.book.dto.BookRecommendation;
+import dev.bookshelf.book.dto.RenameBookRequest;
+import dev.bookshelf.book.dto.AddBookRequest;
+import dev.bookshelf.book.service.BookService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -28,16 +32,19 @@ public class BookController {
     }
 
     @GetMapping("/{id}")
-    public Book get(@PathVariable long id) {
+    public Book get(@PathVariable Long id) {
         return bookService.get(id);
     }
 
-    public Book rename(long id, RenameBookRequest request) {
-        throw new UnsupportedOperationException("TODO CRUD-1 · rename");
+    @PatchMapping("/{id}")
+    public Book rename(@PathVariable Long id, @RequestBody RenameBookRequest request) {
+        return bookService.rename(id, request.title());
     }
 
-    public void delete(long id) {
-        throw new UnsupportedOperationException("TODO CRUD-1 · delete");
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public void delete(@PathVariable Long id) {
+        bookService.delete(id);
     }
 
     public List<BookRecommendation> recommendations() {

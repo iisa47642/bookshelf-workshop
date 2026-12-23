@@ -1,5 +1,6 @@
-package dev.bookshelf.book;
+package dev.bookshelf.book.repository;
 
+import dev.bookshelf.book.entity.Book;
 import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;
@@ -22,6 +23,10 @@ public interface BookRepository extends CrudRepository<Book, Long> {
     @Modifying
     @Query("UPDATE books SET available_copies = available_copies+1 WHERE id = :id")
     void increaseCopies(Long id);
+
+    @Modifying
+    @Query("UPDATE books SET title = :title WHERE id = :id")
+    void rename(Long id, String title);
 
     // TODO CRUD-5. Добавь один запрос для списка рекомендаций.
 }

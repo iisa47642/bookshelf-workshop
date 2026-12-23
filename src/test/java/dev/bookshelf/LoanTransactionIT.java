@@ -1,6 +1,6 @@
 package dev.bookshelf;
 
-import dev.bookshelf.loan.LoanService;
+import dev.bookshelf.book.service.LoanService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 

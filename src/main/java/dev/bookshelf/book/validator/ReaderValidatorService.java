@@ -17,17 +17,17 @@ public class ReaderValidatorService {
         this.readerRepository = readerRepository;
     }
 
-    public void validate(String name, String card_number){
-        if (!isNameValid(name)){
-            throw new IllegalArgumentException("Некорректное имя");
-        }
-        if (!isCardNumberValid(card_number)){
-            throw new IllegalArgumentException("Некорректный номер читательского билета");
-        }
-        if (!isCardNumberUnique(card_number)){
-            throw new CardNumberAlreadyExistsException("Номер читательского билета уже занят");
-        }
-    }
+//    public void validate(String name, String card_number){
+//        if (!isNameValid(name)){
+//            throw new IllegalArgumentException("Некорректное имя");
+//        }
+//        if (!isCardNumberValid(card_number)){
+//            throw new IllegalArgumentException("Некорректный номер читательского билета");
+//        }
+//        if (!isCardNumberUnique(card_number)){
+//            throw new CardNumberAlreadyExistsException("Номер читательского билета уже занят");
+//        }
+//    }
 
     public void validate(Long id){
         if (!isReaderExists(id)){
@@ -36,7 +36,7 @@ public class ReaderValidatorService {
     }
 
     public void validate(Long id, String name, String card_number){
-        if (!isReaderExists(id)){
+        if (id != null && !isReaderExists(id)){
             throw new ReaderNotFoundException("Пользователя с таким id не существует");
         }
         if (!isNameValid(name)){
@@ -45,7 +45,7 @@ public class ReaderValidatorService {
         if (!isCardNumberValid(card_number)){
             throw new IllegalArgumentException("Некорректный номер читательского билета");
         }
-        if (!isCardNumberUnique(id, card_number)){
+        if (id != null && !isCardNumberUnique(id, card_number)){
             throw new CardNumberAlreadyExistsException("Номер читательского билета уже занят");
         }
     }

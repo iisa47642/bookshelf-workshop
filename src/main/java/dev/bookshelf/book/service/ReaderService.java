@@ -21,7 +21,7 @@ public class ReaderService {
     }
 
     public ReaderView create(String card_number, String name) {
-        readerValidatorService.validate(name, card_number);
+        readerValidatorService.validate(null,name, card_number);
         Reader currrentReader = readerRepository.save(
                 new Reader(null, card_number, name));
         return new ReaderView(currrentReader.getId(),

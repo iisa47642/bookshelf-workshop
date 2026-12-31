@@ -57,8 +57,8 @@ public class BookService{
     }
 
     // TODO CRUD-3. Проверь, удалось ли занять свободный экземпляр.
-    public void decreaseCopies(Long id){
-        bookRepository.decreaseCopies(id);
+    public int decreaseCopies(Long id){
+        return bookRepository.decreaseCopies(id);
     }
 
     public void increaseCopies(Long id){

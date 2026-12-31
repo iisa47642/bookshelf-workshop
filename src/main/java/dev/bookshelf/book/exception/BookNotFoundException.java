@@ -1,4 +1,4 @@
-package dev.bookshelf.book.errors;
+package dev.bookshelf.book.exception;
 
 public class BookNotFoundException extends RuntimeException {
     public BookNotFoundException(String message) {

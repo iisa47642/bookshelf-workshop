@@ -10,6 +10,7 @@ import java.time.LocalDate;
 public class Loan{
     @Id
     private Long id;
+    private Long readerId;
     private Long bookId;
     // TODO CRUD-3. Добавь поле readerId, параметр конструктора и геттер для него.
     @Column(value = "borrower_name")
@@ -18,8 +19,9 @@ public class Loan{
     private LocalDate dueOn;
     private LocalDate returnedOn;
 
-    public Loan(Long id, Long bookId, String borrower, LocalDate borrowedOn, LocalDate dueOn, LocalDate returnedOn) {
+    public Loan(Long id, Long readerId, Long bookId, String borrower, LocalDate borrowedOn, LocalDate dueOn, LocalDate returnedOn) {
         this.id = id;
+        this.readerId = readerId;
         this.bookId = bookId;
         this.borrower = borrower;
         this.borrowedOn = borrowedOn;
@@ -30,6 +32,8 @@ public class Loan{
     public Long getId() {
         return id;
     }
+
+    public Long getReaderId(){return readerId;}
 
     public Long getBookId() {
         return bookId;

@@ -17,8 +17,8 @@ public interface BookRepository extends CrudRepository<Book, Long> {
 
     // TODO CRUD-3. Уменьшай только положительный остаток и верни число изменённых строк.
     @Modifying
-    @Query("UPDATE books SET available_copies = available_copies-1 WHERE id = :id")
-    void decreaseCopies(Long id);
+    @Query("UPDATE books SET available_copies = available_copies-1 WHERE id = :id AND available_copies >= 1")
+    int decreaseCopies(Long id);
 
     @Modifying
     @Query("UPDATE books SET available_copies = available_copies+1 WHERE id = :id")

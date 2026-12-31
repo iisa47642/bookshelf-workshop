@@ -1,11 +1,8 @@
 package dev.bookshelf.book.validator;
 
-import dev.bookshelf.book.errors.BookNotFoundException;
-import dev.bookshelf.book.errors.CardNumberAlreadyExistsException;
-import dev.bookshelf.book.errors.ReaderNotFoundException;
+import dev.bookshelf.book.exception.CardNumberAlreadyExistsException;
+import dev.bookshelf.book.exception.ReaderNotFoundException;
 import dev.bookshelf.book.repository.ReaderRepository;
-import dev.bookshelf.book.service.ReaderService;
-import org.springframework.boot.jackson.autoconfigure.JacksonProperties;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -30,7 +27,7 @@ public class ReaderValidatorService {
 //    }
 
     public void validate(Long id){
-        if (!isReaderExists(id)){
+        if (id != null && !isReaderExists(id)){
             throw new ReaderNotFoundException("Пользователя с таким id не существует");
         }
     }

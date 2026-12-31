@@ -18,9 +18,14 @@ public class LoanController {
     }
 
     // TODO CRUD-3. Научи этот же адрес принимать выдачу по билету.
-    @PostMapping()
+    @PostMapping("/borrow")
     public Loan borrow(@RequestBody BorrowBookRequest request) {
-        return loanService.borrow(request.bookId(), request.borrower());
+        return loanService.borrow(request.bookId(), null, request.borrower());
+    }
+
+    @PostMapping("/borrowByReader")
+    public Loan borrowByReaderId(@RequestBody BorrowBookRequest request) {
+        return loanService.borrow(request.bookId(), request.readerId(), null);
     }
 
     @GetMapping("/open")
@@ -28,8 +33,9 @@ public class LoanController {
         return loanService.openLoans();
     }
 
-    public List<Loan> byReader(long readerId) {
-        throw new UnsupportedOperationException("TODO CRUD-3 · byReader");
+    @GetMapping("/{readerId}")
+    public List<Loan> byReader(@PathVariable Long readerId) {
+        return loanService.byReader(readerId);
     }
 
     @PostMapping("/{loanId}/return")

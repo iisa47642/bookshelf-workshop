@@ -18,8 +18,12 @@ public interface LoanRepository extends CrudRepository<Loan, Long> {
     @Query("SELECT book_id FROM loans WHERE id = :loanId")
     Long getBookId(Long loanId);
 
-    // TODO CRUD-1. Проверь, выдавали ли эту книгу хотя бы раз.
+    @Query("SELECT * FROM loans WHERE reader_id = :readerId ORDER BY borrowed_on DESC")
+    List<Loan> findLoansById(Long readerId);
     // TODO CRUD-3. Добавь историю читателя и проверку наличия выдач по билету.
+
+    @Query("SELECT * FROM loans WHERE id = :loanId FOR UPDATE ")
+    Loan lockForUpdate(Long loanId);
 
     // TODO CRUD-3. Закрой выдачу только один раз. Верни число изменённых строк.
     @Modifying

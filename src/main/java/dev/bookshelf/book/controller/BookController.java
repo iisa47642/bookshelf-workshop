@@ -5,6 +5,7 @@ import dev.bookshelf.book.dto.BookRecommendation;
 import dev.bookshelf.book.dto.RenameBookRequest;
 import dev.bookshelf.book.dto.AddBookRequest;
 import dev.bookshelf.book.service.BookService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,7 +38,7 @@ public class BookController {
     }
 
     @PatchMapping("/{id}")
-    public Book rename(@PathVariable Long id, @RequestBody RenameBookRequest request) {
+    public Book rename(@PathVariable Long id, @Valid @RequestBody RenameBookRequest request) {
         return bookService.rename(id, request.title());
     }
 
